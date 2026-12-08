@@ -1,0 +1,34 @@
+# [Bug] OOM Crash - MemoryGuard가 힙 한계에서 프로세스 종료
+
+## 1. Description (현상 설명)
+
+2026-12-08 18:11:08 KST, 격리된 Linux x86_64 게스트에서 UID 65534로 제공 바이너리를 실행했다. 부트 검사 직후 자식 PID 171의 RSS가 단계적으로 증가했고, 9.02초에 종료됐다.
+
+```bash
+bash run-case.sh ./agent-leak-app-x86 ./oom-before 50 40 false 55
+bash run-case.sh ./agent-leak-app-x86 ./oom-after 200 40 false 48
+```
+
+## 2. Evidence & Logs (증거 자료)
+
+| 실행 경과 | PID | monitor.sh RSS |
+| --- | ---: | ---: |
+| 4.15초 | 171 | 17,768 KiB |
+| 5.81초 | 171 | 43,636 KiB |
+| 8.12초 | 171 | 43,636 KiB |
+| 25.98초 (After) | 331 | 197,456 KiB |
+
+`ps -L`의 Before 7초 표본도 PID 171의 RSS 43,636 KiB를 기록했다. 18:11:17 KST에 MemoryGuard가 `Memory limit exceeded (50MB >= 50MB)`와 `Self-terminating process 171`을 남겼다. wait는 137이었다. PTY 재실행은 `SELF-TERMINATED (Memory Limit Exceeded)`까지 기록했다. 게스트의 `oom_kill`은 0이었고 dmesg에 OOM 종료 흔적이 없었다. [실측 원본 ZIP](../evidence.zip)에서 확인할 경로는 `evidence/oom-before/`, `evidence/oom-after/`, `evidence/console/oom.log`, `evidence/kernel-oom.txt`입니다.
+
+## 3. Root Cause Analysis (근본 원인)
+
+애플리케이션의 MemoryWorker 로그는 힙이 25MB씩 누적되는 패턴을 보인다. PID의 RSS 증가와 겹쳐 데이터를 계속 보유하는 메모리 누수 패턴으로 판단했다. MemoryGuard가 앱의 힙 지표와 설정 한계를 비교하고 스스로 종료했다. 137은 Bash의 128+SIGKILL(9) 표현이다. 힙 지표와 RSS의 분모는 다르며 마지막 할당 직후 종료가 발생하면 샘플에 그 할당량이 들어가지 않을 수 있다. 보유 객체와 소스 위치는 외부 관찰로 특정하기 어렵다.
+
+## 4. Workaround & Verification (조치 및 검증)
+
+| MEMORY_LIMIT | 마지막 보호 지점 | 표집 RSS 피크 | 종료까지 |
+| --- | --- | --- | --- |
+| Before 50 MB | Heap 50 MB, status 137 | 42.61 MiB | 9.02초 |
+| After 200 MB | Heap 200 MB, status 137 | 192.83 MiB | 26.46초 |
+
+MEMORY_LIMIT만 높여 생존 시간이 17.44초 늘었다. 힙 증가와 보호 종료는 두 번째 실행에서도 재현됐다. 소스 변경이 가능하면 객체의 수명과 보유량을 추적하고 작업 데이터나 캐시 상한을 검증한다.
