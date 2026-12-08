@@ -5,6 +5,8 @@ export LC_ALL=C
 leader=${1:?usage: monitor.sh PID [interval-seconds]}
 interval=${2:-0.5}
 [[ $leader =~ ^[1-9][0-9]*$ ]] || exit 2
+source "$(dirname -- "${BASH_SOURCE[0]}")/alerts.sh"
+init_alerts
 hz=$(getconf CLK_TCK)
 slots=()
 declare -A previous_ticks=() previous_at=()
@@ -75,6 +77,12 @@ while :; do
         printf '%s,%d.%02d,%d.%d,%s,%s,%s,%s,%s,%d.%02d,%s,%s\n' \
             "$stamp" "$((elapsed / 100))" "$((elapsed % 100))" "$((guest_cpu / 10))" "$((guest_cpu % 10))" \
             "$pid" "${stat_fields[1]}" "${stat_fields[0]}" "${stat_fields[17]}" "$rss" "$((mem / 100))" "$((mem % 100))" "$cpu" "$ticks"
+        if [[ -n ${ALERT_RSS_KIB:-} ]]; then
+            observe_metric "$key" rss_kib "$rss" "$ALERT_RSS_KIB" "$((rss >= ALERT_RSS_KIB))" "$stamp"
+        fi
+        if [[ -n ${ALERT_CPU_PCT:-} && $cpu != NA ]]; then
+            observe_metric "$key" process_cpu_pct "$cpu" "$ALERT_CPU_PCT" "$((tenths >= 10 * ALERT_CPU_PCT))" "$stamp"
+        fi
         live=1
     done
     ((live)) || break
