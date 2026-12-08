@@ -66,9 +66,12 @@ def compare(root):
 
     before, after = runs["deadlock-before"], runs["deadlock-after"]
     require(before["observed"] == after["observed"] == "alive_at_deadline", "Deadlock: process exited during observation")
-    required_locks = ("LOCK ACQUIRED: [Shared_Memory_A]", "LOCK ACQUIRED: [Socket_Pool_B]",
-                      "WAITING for [Socket_Pool_B]", "WAITING for [Shared_Memory_A]")
-    require(all(lock in before["log"] for lock in required_locks), "Deadlock: lock cycle")
+    for worker, owned, requested in (("1", "Shared_Memory_A", "Socket_Pool_B"),
+                                     ("2", "Socket_Pool_B", "Shared_Memory_A")):
+        prefix = f"[Worker-Thread-{worker}] "
+        held = before["log"].find(f"{prefix}LOCK ACQUIRED: [{owned}]")
+        waited = before["log"].find(f"{prefix}WAITING for [{requested}]")
+        require(0 <= held < waited, f"Deadlock: worker {worker} ownership and wait order")
     plateau = [r for r in before["rows"] if float(r["elapsed_s"]) >= 15]
     require(len(plateau) >= 2 and len({(r["rss_kib"], r["cpu_ticks"]) for r in plateau}) == 1,
             "Deadlock: RSS and CPU ticks did not plateau")
