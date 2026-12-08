@@ -1,0 +1,6 @@
+__pycache__/
+mission-runs/
+secret.key
+agent-leak-app-x86
+agent-leak-app-arm64
+/evidence/
