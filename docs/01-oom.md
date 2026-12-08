@@ -32,3 +32,6 @@ bash run-case.sh ./agent-leak-app-x86 ./oom-after 200 40 false 48
 | After 200 MB | Heap 200 MB, status 137 | 192.83 MiB | 26.46초 |
 
 MEMORY_LIMIT만 높여 생존 시간이 17.44초 늘었다. 힙 증가와 보호 종료는 두 번째 실행에서도 재현됐다. 소스 변경이 가능하면 객체의 수명과 보유량을 추적하고 작업 데이터나 캐시 상한을 검증한다.
+
+## 5. MemoryGuard 정책을 어디까지 확인했는가
+50 MB 실행에서 앱이 기록한 Current Heap 25→50 MB 간격은 3.147초였다. 50 MB 기록 5 ms 후 Guard가 `50MB >= 50MB`를 출력했다. 200 MB 실행에서도 25 MB씩 증가해 경계값에서 종료했다. 확인된 비교식은 로그의 앱 힙 값 ≥ 설정값이다. 할당 로그 사이의 약 3초는 관측 간격이며 독립 감시 타이머의 주기나 정확한 힙 산출식은 로그에서 식별되지 않는다. [CSV 그래프·반복 통계·원본 줄 번호](repeat-results.md) · [예방 코드와 심각도](operations.md)

@@ -10,3 +10,7 @@
 | [보너스 스케줄링](04-scheduling.md) | 정상 실행과 SCHED_RR 대조 | 앱의 작업 순서가 FCFS와 일치. 커널의 앱 스케줄링 정책은 SCHED_OTHER |
 
 [재현 방법과 실행 조건](reproduction.md) · [동료평가 개념 및 예시 문답](peer-review.md) · [실측 원본 ZIP](../evidence.zip)
+
+- [반복 실행 통계와 RSS 그래프](repeat-results.md)
+- [스레드 스택·신호·경보 실측](live-capture.md)
+- [심각도·대응 순서·예방 코드·경보 설정](operations.md)

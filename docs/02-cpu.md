@@ -32,3 +32,8 @@ CpuWorker 지표가 보호 조건을 넘자 Watchdog이 SIGTERM으로 종료했�
 | After 40% | 40.00%, Starting cooldown | 46.10초 관찰에서 생존 / 실험 종료 뒤 정리 |
 
 CPU_MAX_OCCUPY만 변경하자 기존 종료 시점보다 16.81초 이상 생존했다. After 로그는 MemoryWorker도 함께 실행했으며 커널 구간 CPU의 부트 이후 피크는 39.6%였다. 조치의 검증 기준은 앱의 cooldown과 종료 여부다. [실측 원본 ZIP](../evidence.zip)에서 확인할 경로는 `evidence/cpu-after/`입니다.
+
+## 5. 신호 발신자와 응답성
+추가 실행에서 CPU 100% 설정의 자식 PID 1276이 52.81% 위반을 기록했고, 커널 signal_generate에 같은 태스크가 자신에게 SIGTERM을 보낸 이벤트가 남았다. 40% 설정은 46.28초까지 생존했고 정리용 Bash가 SIGTERM을 보냈다. 두 경우 모두 전용 cgroup과 게스트의 oom_kill 증분은 0이었다.
+
+두 설정에서 루프백 포트에 HEAD 요청을 각각 5회 보냈다. 1초 내 HTTP 상태 줄 수신은 각각 0/5였다. 정상 응답시간이나 p95를 계산할 성공 표본이 없다. 이 측정으로 확인한 개선은 보호 종료 회피이며, HTTP 응답성 개선은 미확인이다. [커널·cgroup·요청별 실측](live-capture.md) · [직전 top과 앱 로그 줄 번호](repeat-results.md)

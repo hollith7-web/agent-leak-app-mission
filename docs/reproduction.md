@@ -77,3 +77,12 @@ python3 verify-evidence.py ./evidence
 ```text
 7e0a19cfa80ece6b547a5008273661f0d4d71e526e96b51e0d0f341dd1bb3e40
 ```
+
+## 추가 스택 수집 재현
+
+격리한 x86_64 Linux 게스트에서 앱은 일반 사용자로 실행한다. 별도의 관측 셸에서만 tracefs와 대상 프로세스 스택에 접근한다. 이 실험은 Linux 6.1, py-spy 0.4.4, Python 3.10.12 패키징 바이너리를 사용했다.
+
+1. 앱 실행 전에 격리 게스트의 tracefs에 `p:mission_write vfs_write msg=+u0(%si):string` 이벤트를 등록하고 `events/kprobes/mission_write/enable`을 1로 설정한다. 이 식은 x86_64의 두 번째 인자 레지스터를 사용한다. 게스트는 실험 앱만 실행하고 원시 쓰기 버퍼는 외부에 전송하지 않는다.
+2. `bash run-case.sh /path/to/agent-leak-app-x86 ./stack-case 512 40 true 65`로 시작한다. stdout.log에 두 BLOCKED가 나온 뒤 추적을 끈다. trace에서 앱의 LOCK ACQUIRED와 BLOCKED 메시지만 추려 작성자 TID를 읽는다.
+3. run.txt의 LAUNCHER_PID를 부모로 하는 앱 자식 PID를 `ps -o pid= --ppid "$leader"`로 확인한다. 관측 창 안에 `bash capture-stacks.sh "$pid" /path/to/py-spy > stacks.txt`를 실행한다. Python 스택·숫자 TID별 커널 스택과 같은 실행의 쓰기 이벤트를 짝짓는다.
+4. 수집 후 `-:mission_write`를 kprobe_events에 써서 이 실험의 이벤트를 제거한다. 다음 실행의 PID와 TID는 다시 조회한다. [실측 예시](live-capture.md)
