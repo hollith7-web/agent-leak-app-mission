@@ -17,7 +17,7 @@
 | `CPU_MAX_OCCUPY` | 정수 10~100% |
 | `MULTI_THREAD_ENABLE` | true/false, 1/0, yes/no |
 
-보고서에 포함한 전후 실행 6건과 별칭 검사 4건에서 부트 검사를 통과했습니다. 환경변수, 디렉터리, 키를 하나씩 잘못 지정한 9건은 종료 코드 1을 기록했습니다. [부트 검사 원본 ZIP](../evidence.zip)의 `evidence/boot-checks/`
+보고서에 포함한 전후 실행 6건과 별칭 검사 4건에서 부트 검사를 통과했습니다. 환경변수, 디렉터리, 키를 하나씩 잘못 지정한 9건은 종료 코드 1을 기록했습니다. [부트 검사 원본 ZIP](../results/evidence.zip)의 `evidence/boot-checks/`
 
 ## 재현
 
@@ -25,8 +25,8 @@
 
 ```bash
 chmod +x /path/to/agent-leak-app-x86
-bash run-lab.sh /path/to/agent-leak-app-x86 ./mission-runs
-python3 verify-evidence.py ./mission-runs
+bash scripts/run-lab.sh /path/to/agent-leak-app-x86 ./mission-runs
+python3 scripts/verify-evidence.py ./mission-runs
 ```
 
 Linux의 Bash, procps(ps·top), util-linux(setsid·chrt), GNU 기본 명령과 /proc을 사용합니다. 검증 스크립트는 Python 3 표준 라이브러리를 사용합니다. 포트 15034는 게스트에서 비어 있어야 합니다. 실험 중 0.0.0.0:15034에 바인딩하므로 외부와 연결된 게스트에서는 VM 네트워크를 격리한 뒤 실행합니다. 전체 실행은 약 3분입니다. 재실행할 때는 새 결과 디렉터리를 지정합니다.
@@ -34,8 +34,8 @@ Linux의 Bash, procps(ps·top), util-linux(setsid·chrt), GNU 기본 명령과 /
 한 케이스만 실행하려면 아래와 같이 지정합니다. 인자는 바이너리, 새 결과 경로, 메모리 한계(MB), CPU 설정(%), 동시 실행 여부, 관찰 시간(초) 순서입니다.
 
 ```bash
-bash run-case.sh /path/to/agent-leak-app-x86 ./oom-50 50 40 false 55
-MONITOR_INTERVAL=0.10 bash run-case.sh /path/to/agent-leak-app-x86 ./cpu-hires 512 100 false 44
+bash scripts/run-case.sh /path/to/agent-leak-app-x86 ./oom-50 50 40 false 55
+MONITOR_INTERVAL=0.10 bash scripts/run-case.sh /path/to/agent-leak-app-x86 ./cpu-hires 512 100 false 44
 ```
 
 | 케이스 | Before | After | 공통 설정 |
@@ -60,7 +60,7 @@ MONITOR_INTERVAL=0.10 bash run-case.sh /path/to/agent-leak-app-x86 ./cpu-hires 5
 ## 보너스 재현
 
 ```bash
-bash run-case.sh /path/to/agent-leak-app-x86 ./scheduling-app 512 40 false 21
+bash scripts/run-case.sh /path/to/agent-leak-app-x86 ./scheduling-app 512 40 false 21
 grep -E 'Registered Tasks|Task Started|Task Completed' ./scheduling-app/stdout.log
 grep SCHED_OTHER ./scheduling-app/system.log
 ```
@@ -68,8 +68,8 @@ grep SCHED_OTHER ./scheduling-app/system.log
 커널 추적은 격리 VM에서 tracefs에 접근할 수 있는 계정의 작업입니다. 앱 실행은 일반 사용자 터미널에서 유지합니다. 별도의 tracefs 인스턴스에서 sched_switch 이벤트의 filter를 `prev_comm ~ "agent-leak-app*" || next_comm ~ "agent-leak-app*"`로 설정하고 앱 실행 구간을 기록합니다. RR 대조는 세 작업을 같은 vCPU에 고정하고 `chrt -r 10`으로 동일 정책·우선순위를 적용한 뒤 PID 필터로 전환을 기록합니다. 실제 사용한 필터와 시각은 각 추적 파일 첫 줄 및 이벤트 행에 남아 있습니다.
 
 ```bash
-python3 -m zipfile -e evidence.zip .
-python3 verify-evidence.py ./evidence
+python3 -m zipfile -e results/evidence.zip .
+python3 scripts/verify-evidence.py ./evidence
 ```
 
 실측용 x86_64 바이너리 SHA-256
@@ -83,6 +83,6 @@ python3 verify-evidence.py ./evidence
 격리한 x86_64 Linux 게스트에서 앱은 일반 사용자로 실행한다. 별도의 관측 셸에서만 tracefs와 대상 프로세스 스택에 접근한다. 이 실험은 Linux 6.1, py-spy 0.4.4, Python 3.10.12 패키징 바이너리를 사용했다.
 
 1. 앱 실행 전에 격리 게스트의 tracefs에 `p:mission_write vfs_write msg=+u0(%si):string` 이벤트를 등록하고 `events/kprobes/mission_write/enable`을 1로 설정한다. 이 식은 x86_64의 두 번째 인자 레지스터를 사용한다. 게스트는 실험 앱만 실행하고 원시 쓰기 버퍼는 외부에 전송하지 않는다.
-2. `bash run-case.sh /path/to/agent-leak-app-x86 ./stack-case 512 40 true 65`로 시작한다. stdout.log에 두 BLOCKED가 나온 뒤 추적을 끈다. trace에서 앱의 LOCK ACQUIRED와 BLOCKED 메시지만 추려 작성자 TID를 읽는다.
-3. run.txt의 LAUNCHER_PID를 부모로 하는 앱 자식 PID를 `ps -o pid= --ppid "$leader"`로 확인한다. 관측 창 안에 `bash capture-stacks.sh "$pid" /path/to/py-spy > stacks.txt`를 실행한다. Python 스택·숫자 TID별 커널 스택과 같은 실행의 쓰기 이벤트를 짝짓는다.
-4. 수집 후 `-:mission_write`를 kprobe_events에 써서 이 실험의 이벤트를 제거한다. 다음 실행의 PID와 TID는 다시 조회한다. [실측 예시](live-capture.md)
+2. `bash scripts/run-case.sh /path/to/agent-leak-app-x86 ./stack-case 512 40 true 65`로 시작한다. stdout.log에 두 BLOCKED가 나온 뒤 추적을 끈다. trace에서 앱의 LOCK ACQUIRED와 BLOCKED 메시지만 추려 작성자 TID를 읽는다.
+3. run.txt의 LAUNCHER_PID를 부모로 하는 앱 자식 PID를 `ps -o pid= --ppid "$leader"`로 확인한다. 관측 창 안에 `bash scripts/capture-stacks.sh "$pid" /path/to/py-spy > stacks.txt`를 실행한다. Python 스택·숫자 TID별 커널 스택과 같은 실행의 쓰기 이벤트를 짝짓는다.
+4. 수집 후 `-:mission_write`를 kprobe_events에 써서 이 실험의 이벤트를 제거한다. 다음 실행의 PID와 TID는 다시 조회한다. [실측 예시](../results/live-capture.md)

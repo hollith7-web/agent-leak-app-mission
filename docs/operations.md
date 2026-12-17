@@ -81,8 +81,8 @@ def apply_transaction(memory_lock, socket_pool_lock, update_state):
 ## 경보 설정과 검증
 
 ```bash
-ALERT_RSS_KIB=40960 ALERT_CPU_PCT=50 ALERT_SAMPLES=3 bash monitor.sh "$pid" 0.5 >samples.csv 2>alerts.log
-bash test-alerts.sh
+ALERT_RSS_KIB=40960 ALERT_CPU_PCT=50 ALERT_SAMPLES=3 bash scripts/monitor.sh "$pid" 0.5 >samples.csv 2>alerts.log
+bash scripts/test-alerts.sh
 ```
 
 RSS는 KiB, CPU는 1코어를 100%로 한 프로세스 구간 CPU다. 각 임계값을 생략하면 해당 경보를 끈다. PID와 시작 틱이 같은 프로세스의 지표가 임계값 이상으로 연속 N회이면 FIRING을 한 번 기록한다. 한 번이라도 아래로 떨어지면 카운트를 초기화하고 기존 경보에 RESOLVED를 한 번 기록한다. 종료된 PID는 다음 표본이 없어 해제 이벤트가 생기지 않는다. 첫 CPU 표본 NA는 판정에서 제외한다. 이 경보는 앱 내부 Watchdog와 독립적이다.
