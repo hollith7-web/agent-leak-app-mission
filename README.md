@@ -2,6 +2,8 @@
 
 Linux에서 같은 바이너리가 보인 세 가지 장애를 재현했다. 메모리 한도를 높이면 종료가 늦어졌고, CPU 설정을 낮추면 관찰 중 보호 종료를 피했다. 교착에서는 설정을 바꾸기 전후 모두 프로세스가 살아 있었다. 이때 복구를 확인한 증거는 **거래 완료 로그와 그 뒤의 작업 진행**이었다.
 
+**[처음 읽는 분을 위한 프로젝트 가이드](docs/beginners-guide.md)** · 앱 하나로 장애 세 가지를 실험하는 과정과 실제 측정표 읽는 법을 기초부터 설명합니다.
+
 [동료평가 20문항과 답변](docs/review/peer-evaluation.md) · [개념 및 추가 문답 18개](docs/review/peer-review.md) · [재현 절차](docs/reproduction.md) · [실측 원본 ZIP](results/evidence.zip)
 
 ## 세 실험의 결과
