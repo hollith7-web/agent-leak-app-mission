@@ -295,9 +295,31 @@ python scripts/demo.py deadlock --speed 3
 
 ### 2-1. monitor.sh에서 메모리 증가 패턴을 추적하기 위해 사용한 명령어와 데이터 추출 방법을 구체적으로 답변할 수 있는가?
 
-**답변 예시**　monitor.sh는 런처 PID부터 /proc/PID/task/PID/children을 따라 자식들을 찾습니다. 각 PID의 /proc/PID/status에서 Bash read로 첫 필드가 VmRSS:인 행을 찾고 두 번째 필드를 KiB로 저장합니다. 샘플마다 /proc/uptime을 읽어 시작 대비 경과 시간을 붙이고 CSV 한 행을 씁니다. 런처와 워커의 RSS를 각각 기록해 공유 페이지의 중복 합산을 피합니다.
+**평가 때 이렇게 답하면 됩니다.**
 
-**스크립트에서 숫자 하나가 만들어지는 과정**　[monitor.sh 59~65행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L59-L65)
+> “`monitor.sh`에서는 Bash의 `while read -r` 명령으로 리눅스의 `/proc/앱PID/status` 파일을 한 줄씩 읽었습니다. 첫 칸이 `VmRSS:`인 줄에서 두 번째 칸의 숫자만 가져왔습니다. 이 숫자가 해당 프로세스가 실제 RAM에 올려 둔 메모리 크기입니다. `printf`로 경과 시간, PID, 메모리 값을 CSV에 기록하고 `sleep 0.5`로 잠깐 쉰 뒤 다시 측정했습니다. 저장된 CSV에서 `awk`로 같은 PID의 시간과 메모리 열을 뽑아 비교했습니다. PID 331은 4.51초에 43,484 KiB, 7.30초에 69,136 KiB, 10.60초에 94,720 KiB였습니다. 약 3초마다 25 MiB씩 계단식으로 늘어나는 패턴을 확인했습니다.”
+
+#### ① 실제로 어떤 명령을 실행했나요?
+
+[run-case.sh 42~55행](../../scripts/run-case.sh#L42-L55)에서 앱을 백그라운드로 실행한 직후 `leader=$!`로 런처 PID를 받아 아래 명령을 실행합니다.
+
+```bash
+bash "$script_dir/monitor.sh" "$leader" "${MONITOR_INTERVAL:-0.5}" > "$result/monitor.csv" 2>"$result/monitor.stderr" &
+```
+
+원본 OOM After 실험에서 런처는 323, 실제 앱은 자식 331이었습니다. 경로와 기본값을 대입하면 아래처럼 읽습니다. **설명용 예시입니다.** PID는 실행마다 바뀌고 `run-case.sh`가 자동으로 수집하므로 이 줄을 다시 실행할 필요는 없습니다.
+
+```bash
+bash scripts/monitor.sh 323 0.5 > monitor.csv 2> monitor.stderr &
+```
+
+- `323`부터 [자식 목록을 따라가며](../../scripts/monitor.sh#L24-L31) 331도 찾습니다. 두 프로세스가 각각 한 행씩 찍히므로 분석할 때 앱 PID만 남깁니다.
+- `0.5`는 측정 후 쉬는 시간입니다. [반복문 끝의 sleep](../../scripts/monitor.sh#L89)이 끝나면 다시 측정합니다. 파일을 읽고 쓰는 시간도 들어가므로 실제 간격은 CSV의 경과 시간으로 확인합니다.
+- `>`는 측정값을 파일로 보내고 `2>`는 오류를 별도 파일에 저장합니다. `&`는 앱과 측정을 동시에 진행할 수 있도록 관제 스크립트를 백그라운드에서 실행합니다.
+
+#### ② 파일에서 메모리 숫자만 어떻게 골랐나요?
+
+[monitor.sh 59~65행 원본](../../scripts/monitor.sh#L59-L65)
 
 ```bash
 rss=0
@@ -309,19 +331,71 @@ while read -r name amount _; do
 done < "/proc/$pid/status" 2>/dev/null || continue
 ```
 
-1. 맨 아래 `done <`부터 읽습니다. `$pid`가 171이면 반복문에 들어가는 입력은 `/proc/171/status`입니다. 리눅스가 실행 중인 프로세스 정보를 보여 주는 파일이라 종료 후에는 다시 열 수 없습니다.
-2. 한 줄이 `VmRSS: 17768 kB`라면 `read -r`는 공백을 기준으로 `name`에 `VmRSS:`, `amount`에 `17768`, `_`에 단위를 넣습니다. `-r`은 역슬래시를 문자 그대로 읽습니다. 여기서 `_`는 더 쓰지 않을 값을 받는 변수입니다.
-3. `[[ ... ]]`는 이름이 일치하는지 검사합니다. 일치하면 `rss=$amount`로 숫자를 복사하고 `break`로 이 파일을 읽는 반복문만 끝냅니다. `2>/dev/null`은 오류 출력을 숨기고 `|| continue`는 읽기 실패 시 다음 대상으로 넘어갑니다.
-4. [monitor.sh 75~79행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L75-L79)의 `printf`가 한 행을 씁니다. 아래 `awk`는 **이미 저장된 행을 골라 보여 주는 단계**입니다. `-F,`는 쉼표로 열을 나누고 `NR==1 || $4==171`은 제목 행 또는 PID가 171인 행을 남깁니다. 셸에서 `$pid`는 변수이고 작은따옴표 속 awk의 `$4`는 네 번째 열입니다.
+예를 들어 `pid=331`이고 파일에 아래처럼 적혀 있다고 가정합니다.
 
-**현장에서 보여 줄 명령**　저장소 루트에서 원본을 풀고 아래처럼 자식 PID 171만 골라냅니다. CSV 2열은 elapsed_s, 4열은 pid, 8열은 rss_kib입니다. rss_kib/1024는 MiB입니다.
+```text
+VmRSS:    43484 kB
+  ↓         ↓    ↓
+ name    amount  _
+```
+
+1. 맨 아래 `< "/proc/$pid/status"`가 `/proc/331/status`를 반복문의 입력으로 연결합니다. 프로세스가 실행 중일 때 읽을 수 있는 리눅스 상태 파일입니다.
+2. `while read -r name amount _`는 한 줄을 공백으로 나눠 세 변수에 넣습니다. `-r`은 역슬래시를 그대로 읽는 옵션입니다. `_`에 들어간 단위는 이후 계산에서 쓰지 않습니다.
+3. `[[ $name == VmRSS: ]]`는 첫 칸이 정확히 `VmRSS:`인지 검사합니다. 다른 줄은 건너뛰고 일치하면 `rss=$amount`로 숫자 43484를 저장합니다. `break`는 이번 파일 읽기만 끝냅니다. 다음 측정 때 파일을 다시 엽니다.
+4. [경과 시간 계산](../../scripts/monitor.sh#L33-L40)과 [printf 출력](../../scripts/monitor.sh#L75-L79)을 거쳐 아래와 같은 CSV 한 행이 됩니다. 리눅스의 이 항목은 `kB`로 표시되며 1,024바이트를 한 단위로 사용해 CSV 열 이름을 `rss_kib`로 정했습니다.
+
+```csv
+timestamp,elapsed_s,guest_cpu_pct,pid,ppid,state,threads,rss_kib,mem_pct,process_cpu_pct,cpu_ticks
+2026-12-08T18:11:54+09:00,4.51,14.1,331,323,S,1,43484,2.16,6.8,154
+```
+
+#### ③ 평가자 앞에서 증가 패턴을 어떻게 보여 주나요?
+
+**리눅스 저장소 루트에서 실행합니다.** 아래 명령은 [저장된 원본 실험](../../results/evidence.zip)을 분석하므로 앱이 종료된 뒤에도 그대로 재현할 수 있습니다. 200 MB 실험을 고른 이유는 50 MB 실험보다 여러 차례 증가하는 구간이 길게 남아 있기 때문입니다.
 
 ```bash
 python3 -m zipfile -e results/evidence.zip .
-awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
+awk -F, 'NR==1 || $4==331 {print $2, $4, $8}' evidence/oom-after/monitor.csv
 ```
 
-4.15초의 17,768 KiB와 5.81초의 43,636 KiB를 읽은 뒤 같은 시간대의 Current Heap과 비교합니다. RSS에는 인터프리터·공유 라이브러리도 포함되므로 이 수치 하나로 보유 객체의 종류를 특정할 수 없습니다. [실제 수집 코드](../../scripts/monitor.sh) · [그래프](../../results/repeat-results.md)
+|명령 조각|무엇을 하는가|
+|---|---|
+|`-F,`|쉼표를 기준으로 CSV 한 줄을 열로 나눕니다.|
+|`NR==1 \|\| $4==331`|첫 줄인 열 제목 또는 4열 PID가 331인 행만 남깁니다.|
+|`print $2, $4, $8`|2열 경과 초, 4열 PID, 8열 RSS를 파일에 기록된 순서대로 보여 줍니다.|
+
+**출력 중 연속된 표본 발췌**
+
+```text
+elapsed_s pid rss_kib
+4.51 331 43484
+5.10 331 43484
+5.65 331 43484
+6.20 331 43484
+6.74 331 43484
+7.30 331 69136
+7.87 331 69136
+8.41 331 69136
+8.96 331 69136
+9.51 331 69136
+10.05 331 69136
+10.60 331 94720
+```
+
+4.51초부터 6.74초까지 같은 값이 유지되다가 7.30초에 뛰고, 다시 유지되다가 10.60초에 뜁니다. 이처럼 **같은 PID에서 유지와 상승이 반복**되는지 보는 게 핵심입니다.
+
+```text
+첫 증가량   (69,136 − 43,484) ÷ 1,024 = 25.05 MiB
+다음 증가량 (94,720 − 69,136) ÷ 1,024 = 24.98 MiB
+```
+
+**꼬리질문 · 프로그램이 원래 출력해 준 수치인가요?**　앱이 출력하는 값도 따로 있습니다. 같은 실험의 앱 로그에서 확인할 수 있습니다.
+
+```bash
+grep -nE 'Current Heap|Memory limit exceeded|Self-terminating' evidence/oom-after/stdout.log
+```
+
+앱은 `Current Heap`을 25 → 50 → 75 → … → 200 MB로 기록했습니다. 제가 작성한 `monitor.sh`가 리눅스에서 따로 읽은 값은 프로세스 전체의 RSS입니다. 두 값의 증가 추세를 대조했습니다. RSS에는 힙 외에 공유 라이브러리 등도 포함되므로 절대값이 달라도 됩니다. RSS 증가만으로 어떤 객체가 해제되지 않았는지까지 확정할 수는 없습니다. [OOM 보고서](../reports/01-oom.md) · [증가 그래프](../../results/repeat-results.md)
 
 ### 2-2. 프로세스의 CPU 사용률을 확인하기 위해 선택한 도구와 적용한 옵션의 의미를 구분하여 서술할 수 있는가?
 
