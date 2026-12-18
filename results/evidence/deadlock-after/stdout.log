@@ -1,0 +1,72 @@
+>>> Starting Agent Boot Sequence...
+[1/6] Checking User Account               [OK]
+   ... Running as service user 'nobody' (uid=65534)
+[2/6] Verifying Environment Variables     [OK]
+   ... All required Envs correct
+[3/6] Checking Required Files             [OK]
+   ... Verified 'secret.key' with correct key string.
+[4/6] Checking Port Availability          [OK]
+   ... Port 15034 is available.
+[5/6] Verifying Log Permission            [OK]
+   ... Log directory is writable: /lab/runtime/deadlock-after/home/logs
+[6/6] Verifying Mission Environment       [OK]
+   ... MEMORY_LIMIT=512MB, CPU_MAX_OCCUPY=40%, MULTI_THREAD_ENABLE=False
+------------------------------------------------------------
+All Boot Checks Passed!
+Agent READY
+2026-12-08 18:14:08,600 [INFO] [SafetyGuard] Process priority lowered (nice=10).
+2026-12-08 18:14:08,621 [INFO] Agent listening at port 15034
+
+==================================================
+ [ Agent Initiate ] Resource Check 
+==================================================
+ [ MEMORY ] Limit: 512MB 		[ OK ]
+ [ CPU    ] Limit: 40%  		[ OK ]
+ [ THREAD ] Concurrency: False 		[ OK ]
+--------------------------------------------------
+ >>> SYSTEM STATUS: STABLE. STARTING WORKLOAD MONITORING...
+==================================================
+
+2026-12-08 18:14:10,809 [INFO] >>> Scenario Selected: [Healthy System Monitoring]
+
+>>> [SYSTEM] ALL CONFIGURATIONS OPTIMAL. RUNNING STABILITY TEST... <<<
+
+2026-12-08 18:14:10,876 [INFO] [Scheduler] Task Scheduler Initialized.
+2026-12-08 18:14:10,882 [INFO] [Scheduler] Registered Tasks: ['Thread-A', 'Thread-B', 'Thread-C']
+2026-12-08 18:14:10,888 [INFO] [Scheduler] Starting task execution...
+2026-12-08 18:14:10,893 [INFO] [Thread-A] Task Started. Calculating... (20%)
+2026-12-08 18:14:10,951 [INFO] [Thread-A] Calculating... (40%)
+2026-12-08 18:14:11,007 [INFO] [Thread-A] Calculating... (60%)
+2026-12-08 18:14:11,067 [INFO] [Thread-A] Calculating... (80%)
+2026-12-08 18:14:11,123 [INFO] [Thread-A] Task Completed. (100%)
+2026-12-08 18:14:11,178 [INFO] [Thread-B] Task Started. Calculating... (20%)
+2026-12-08 18:14:11,234 [INFO] [Thread-B] Calculating... (40%)
+2026-12-08 18:14:11,287 [INFO] [Thread-B] Calculating... (60%)
+2026-12-08 18:14:11,339 [INFO] [Thread-B] Calculating... (80%)
+2026-12-08 18:14:11,393 [INFO] [Thread-B] Task Completed. (100%)
+2026-12-08 18:14:11,445 [INFO] [Thread-C] Task Started. Calculating... (20%)
+2026-12-08 18:14:11,498 [INFO] [Thread-C] Calculating... (40%)
+2026-12-08 18:14:11,551 [INFO] [Thread-C] Calculating... (60%)
+2026-12-08 18:14:11,604 [INFO] [Thread-C] Calculating... (80%)
+2026-12-08 18:14:11,661 [INFO] [Thread-C] Task Completed. (100%)
+2026-12-08 18:14:11,715 [INFO] [Scheduler] All tasks completed.
+2026-12-08 18:14:12,116 [INFO] [MemoryWorker] Current Heap: 25MB
+2026-12-08 18:14:12,130 [INFO] [CpuWorker] Started. Maximum CPU Limit: 40%
+2026-12-08 18:14:12,144 [INFO] [CpuWorker] Current Load: 5.00%
+2026-12-08 18:14:15,367 [INFO] [CpuWorker] Current Load: 14.57%
+2026-12-08 18:14:15,377 [INFO] [MemoryWorker] Current Heap: 50MB
+2026-12-08 18:14:18,569 [INFO] [CpuWorker] Current Load: 19.08%
+2026-12-08 18:14:18,571 [INFO] [MemoryWorker] Current Heap: 75MB
+2026-12-08 18:14:21,711 [INFO] [CpuWorker] Current Load: 21.17%
+2026-12-08 18:14:21,726 [INFO] [MemoryWorker] Current Heap: 100MB
+2026-12-08 18:14:24,909 [INFO] [CpuWorker] Current Load: 27.02%
+2026-12-08 18:14:24,910 [INFO] [MemoryWorker] Current Heap: 125MB
+2026-12-08 18:14:28,040 [INFO] [MemoryWorker] Current Heap: 150MB
+2026-12-08 18:14:28,041 [INFO] [CpuWorker] Current Load: 28.00%
+2026-12-08 18:14:31,153 [INFO] [MemoryWorker] Current Heap: 175MB
+2026-12-08 18:14:31,165 [INFO] [CpuWorker] Current Load: 33.89%
+2026-12-08 18:14:34,263 [INFO] [MemoryWorker] Current Heap: 200MB
+2026-12-08 18:14:34,281 [INFO] [CpuWorker] Current Load: 36.14%
+2026-12-08 18:14:36,397 [INFO] [CpuWorker] Peak reached (40.00%). Starting cooldown...
+2026-12-08 18:14:37,377 [INFO] [MemoryWorker] Current Heap: 225MB
+2026-12-08 18:14:37,405 [INFO] [CpuWorker] Current Load: 40.00%
