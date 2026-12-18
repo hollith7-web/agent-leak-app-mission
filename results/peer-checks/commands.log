@@ -1,0 +1,16 @@
+[16:29:58 run-case.sh] Bash 5.2.21(1)-release · PID 103 · uid=65534 · uname -a / id / sha256sum → run.txt
+[16:29:58 run-case.sh] export MEMORY_LIMIT=200 CPU_MAX_OCCUPY=40 MULTI_THREAD_ENABLE=false
+[16:29:58 run-case.sh] setsid /lab/agent-leak-app-x86 > /lab/runtime/mission-runs/demo-hhm8mzmd/monitor/stdout.log 2>&1 &
+[16:29:58 run-case.sh] leader=$! → 런처 PID 119 (방금 시작한 백그라운드 작업)
+[16:29:58 run-case.sh] bash /lab/monitor.sh 119 0.5 → 관찰 PID 120 · 측정값 monitor.csv / 경보 monitor.stderr
+[16:30:01 run-case.sh] 실행 후 3초 · 대상 PID 119,129 · 상태 기록 → system.log
+[16:30:01 run-case.sh] ps -ef → 부모 확인 / ps -L -p 119,129 -o pid,tid,psr,cls,ni,stat,wchan:28,pcpu,time,rss,vsz,comm → 스레드와 대기 위치
+[16:30:01 run-case.sh] chrt -p 119 → 스케줄링 정책 (각 PID를 차례로 조회)
+[16:30:01 run-case.sh] top -b -H -w 120 -d 0.25 -n 2 -p 119,129 → 스레드별 CPU를 0.25초 간격으로 두 번 표시
+[16:30:05 run-case.sh] 실행 후 7초 · 대상 PID 119,129 · 상태 기록 → system.log
+[16:30:09 run-case.sh] 실행 후 11초 · 대상 PID 119,129 · 상태 기록 → system.log
+[16:30:13 run-case.sh] 실행 후 15초 · 대상 PID 119,129 · 상태 기록 → system.log
+[16:30:17 run-case.sh] 실행 후 19초 · 대상 PID 119,129 · 상태 기록 → system.log
+[16:30:21 run-case.sh] 실행 후 23초 · 대상 PID 119,129 · 상태 기록 → system.log
+[16:30:24 run-case.sh] 관찰 중 런처 종료 감지 · 실험기 정리 요청 전
+[16:30:24 run-case.sh] wait 119 → 종료 상태 137 · 종료 주체는 앱 메시지와 정리 기록을 대조합니다.

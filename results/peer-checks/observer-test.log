@@ -1,0 +1,19 @@
+LAB_READY
+Linux 6.1.0-50-amd64
+PRETTY_NAME="Ubuntu 24.04.3 LTS"
+Invalid interval: 0
+Invalid interval: -1
+Invalid interval: bad
+Invalid or missing PID: 99999999
+PASS PID and interval validation
+fixture FIRING pid=42 metric=rss_kib value=11 threshold=10 start_ticks=123
+fixture RESOLVED pid=42 metric=rss_kib value=8 threshold=10 start_ticks=123
+fixture FIRING pid=42 metric=rss_kib value=10 threshold=10 start_ticks=123
+PASS two children, grandchild, start_ticks and VSZ
+Observer stopped early, see /tmp/tmp.8L606vmalf/broken/monitor.stderr
+PASS observer failure propagated
+2026-12-18T07:28:57+00:00 FIRING pid=247 metric=rss_growth_kib_s value=2610 threshold=100 start_ticks=1325
+2026-12-18T07:29:00+00:00 RESOLVED pid=247 metric=rss_growth_kib_s value=0 threshold=100 start_ticks=1325
+PASS real memory growth and recovery
+LIVE_DEMO_EXIT=0
+LAB_COMMAND_DONE 0

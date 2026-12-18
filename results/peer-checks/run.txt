@@ -1,0 +1,19 @@
+2026-12-18T16:29:58+09:00
+Linux agent-lab 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64 x86_64 x86_64 GNU/Linux
+uid=65534(nobody) gid=65534(nogroup) groups=65534(nogroup)
+7e0a19cfa80ece6b547a5008273661f0d4d71e526e96b51e0d0f341dd1bb3e40  /lab/agent-leak-app-x86
+2
+MemTotal:        2012144 kB
+MemFree:         1815216 kB
+MemAvailable:    1745384 kB
+MEMORY_LIMIT=200 CPU_MAX_OCCUPY=40 MULTI_THREAD_ENABLE=false WINDOW_S=48
+AGENT_HOME=/lab/runtime/mission-runs/demo-hhm8mzmd/monitor/home
+AGENT_PORT=15034
+AGENT_UPLOAD_DIR=/lab/runtime/mission-runs/demo-hhm8mzmd/monitor/home/upload_files
+AGENT_KEY_PATH=/lab/runtime/mission-runs/demo-hhm8mzmd/monitor/home/api_keys
+AGENT_LOG_DIR=/lab/runtime/mission-runs/demo-hhm8mzmd/monitor/home/logs
+IPv4 listener before launch (hex port 3ABA)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+LAUNCHER_PID=119 START_UPTIME_S=9.48
+MONITOR_STATUS=0
+OBSERVATION=exited_during_window ELAPSED_S=26.08 WAIT_STATUS=137 END=2026-12-18T16:30:24+09:00
