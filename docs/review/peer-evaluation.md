@@ -618,7 +618,7 @@ tail -n 4 evidence/oom-before/run.txt
 
 ### 3-4. 로그에서 스레드 간 순환 의존 관계(A→B, B→A)를 어떻게 파악했는지 추적 과정을 설명할 수 있는가?
 
-**답변 예시**　먼저 자원마다 마지막 획득자를 적고, 이어지는 WAITING 메시지를 같은 워커에 붙였습니다.
+**답변 예시**　워커 1은 A를 가진 채 B를 기다렸고, 워커 2는 B를 가진 채 A를 기다렸습니다. 각자 필요한 락의 소유자를 따라가니 1 → 2 → 1로 돌아왔습니다. **앱 로그가 없어도 Linux에서 같은 스레드들이 계속 잠들어 있고 작업이 진행되지 않는지 조사할 수 있습니다.** 다만 대기 상태만으로는 누가 어떤 락을 소유했는지 알 수 없어, 이번에는 앱의 획득·대기 기록과 스레드 스택까지 대조했습니다.
 
 **최초 실행의 네 줄을 그대로 대조하기**　[03-deadlock.md 17~20행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/reports/03-deadlock.md?plain=1#L17-L20)
 
@@ -641,6 +641,73 @@ tail -n 4 evidence/oom-before/run.txt
 |18:13:44.764|Worker 2 WAITING for A|2의 진행은 1이 A를 풀어야 가능|
 
 두 의존선을 합치면 워커 1→2→1입니다. 별도 실행에서는 로그를 쓴 커널 TID 325와 326이 각각 Worker 1과 2였고 Python 프레임은 os_pbl.py의 693행과 712행이었습니다. 메인은 725행에서 join 중이었습니다. 최초 실행의 TID를 후속 실행의 숫자로 대체하지 않습니다. [네 행의 출처](../reports/03-deadlock.md) · [TID와 스택](../../results/live-capture.md)
+
+#### 꼬리 질문. 앱 로그 없이 시스템 관제만으로 Deadlock을 찾을 수 있나요?
+
+**먼저 말할 답변**　“교착 의심 상태를 탐지할 수 있습니다. 처리해야 할 요청이 남았는데 완료 건수가 늘지 않는다면, 먼저 살아 있는 작업 PID를 찾고 각 스레드가 어디서 기다리는지 여러 번 봅니다. 같은 스레드들이 계속 동기화 대기 중이고 CPU 사용 시간도 늘지 않으면 스택을 확인합니다. 순환 대기를 확정하려면 각 락의 소유자와 대기자를 연결할 근거가 더 필요합니다.”
+
+**① 실제 작업 PID부터 선택합니다.** 아래는 Linux에서 교착 실험이 진행되는 동안 두 번째 터미널에서 실행할 명령입니다. 과거 기록의 PID 1973은 예시입니다. 지금 실행 중인 자식 PID로 바꿉니다.
+
+```bash
+ps -eo pid,ppid,stat,comm,args | grep '[a]gent-leak-app'
+pid=1973
+for sample in 1 2 3; do
+    date -Is
+    ps -L -p "$pid" -o pid,tid,stat,wchan:28,pcpu,time,rss,comm
+    sleep 2
+done
+```
+
+[ps 옵션](linux-commands.md#cmd-ps) · [grep](linux-commands.md#cmd-grep) · [반복과 시각 표시](linux-commands.md#cmd-loop) · [실제 수집 코드](../../scripts/run-case.sh#L70-L92)
+
+`-e`로 전체 프로세스를 보고 `ppid`로 부모를 구별합니다. 최초 실험에서 1963은 런처, 1973은 실제 작업 프로세스였습니다. 부모가 자식 종료를 기다리는 것은 자연스러운 동작이므로 부모만 보면 원인을 놓칩니다. `-p`로 대상을 좁히고 `-L`로 내부 스레드를 한 줄씩 봅니다. 위의 2초 간격 세 번은 수동 실습 예시입니다.
+
+**② 출력에서 같은 TID의 대기 위치를 비교합니다.** [실제 31초 기록](../../results/evidence/deadlock-before/system.log#L305-L313)과 [32초 기록](../../results/evidence/deadlock-before/system.log#L350-L358)에서 다음 열을 읽었습니다.
+
+```text
+  PID   TID STAT WCHAN             %CPU     TIME   RSS
+ 1973  1973 SNl  futex_wait_queue   4.5 00:00:01 17972
+ 1973  2108 SNl  futex_wait_queue   0.0 00:00:00 17972
+ 1973  2109 SNl  futex_wait_queue   0.0 00:00:00 17972
+```
+
+- **PID와 TID**　세 줄은 같은 프로세스 안의 스레드 세 개입니다. 1973은 메인 스레드이고 2108·2109는 별도 스레드입니다. 번호만 보고 어느 쪽이 Worker 1인지 정할 수 없습니다.
+- **STAT**　첫 글자 `S`는 깨울 수 있는 수면 상태입니다. `N`은 낮은 스케줄링 우선순위, 소문자 `l`은 멀티스레드 표시입니다. 어느 문자도 교착 전용 표시는 아닙니다.
+- **WCHAN**　커널에서 잠든 위치입니다. `futex_wait_queue`는 동기화 대상이 바뀌기를 기다리는 단서입니다. 락, 조건 변수, 스레드 종료 대기에서 모두 나타날 수 있습니다. 세 줄의 이름이 같아도 같은 락 하나를 기다린다고 볼 수 없습니다.
+- **%CPU와 TIME**　`ps`의 4.5%에는 시작 직후에 일했던 시간도 포함됩니다. 지금 실제로 일하는지는 누적 CPU 시간이 계속 늘어나는지로 확인합니다. 초 단위 TIME에서 드러나지 않는 짧은 실행은 아래 틱 값으로 비교합니다.
+
+**③ 앱 출력 대신 수집기가 기록한 CPU 틱을 확인합니다.** 이 명령은 실험이 끝난 뒤에도 저장소 루트에서 그대로 실행할 수 있습니다.
+
+```bash
+awk -F, '$4==1973 && ($2==15.56 || $2==31.67) {
+    print "elapsed_s", $2, "RSS_KiB", $8, "CPU_pct", $10, "ticks", $11
+}' results/evidence/deadlock-before/monitor.csv
+```
+
+[awk 열 선택](linux-commands.md#cmd-awk) · [15.56초 원본](../../results/evidence/deadlock-before/monitor.csv?plain=1#L56) · [31.67초 원본](../../results/evidence/deadlock-before/monitor.csv?plain=1#L114)
+
+```text
+elapsed_s 15.56 RSS_KiB 17972 CPU_pct 0.0 ticks 138
+elapsed_s 31.67 RSS_KiB 17972 CPU_pct 0.0 ticks 138
+```
+
+`$4`는 PID, `$2`는 경과 초입니다. 16.11초 동안 누적 CPU 틱 차이가 138 − 138 = 0이고 RSS도 그대로였습니다. 이 값은 측정 해상도에서 CPU 사용이 늘지 않았다는 뜻입니다. **요청이 없는 서버도 이렇게 보일 수 있습니다.** 운영에서는 외부에서 보낸 시험 요청의 응답, 대기열 길이와 완료 건수를 함께 확인합니다. 요청이 없으면 정상 유휴일 수 있고, 요청이 쌓이면서 완료가 멈췄다면 원인 조사가 필요합니다.
+
+**④ 계속 기다린다면 스레드 스택을 확인합니다.** 아래 명령은 대상이 살아 있고 관찰 권한이 있을 때 사용합니다. Python 스택에는 별도로 설치한 py-spy가 필요합니다.
+
+```bash
+for task in /proc/"$pid"/task/*; do
+    echo "$task"
+    cat "$task/stack"
+done
+py-spy dump --pid "$pid"
+```
+
+[/proc 읽기](linux-commands.md#cmd-proc) · [스택 수집 스크립트](../../scripts/capture-stacks.sh) · [별도 실행에서 얻은 Python·커널 스택](../../results/live-capture.md#L21-L70)
+
+커널 스택은 어디에서 잠들었는지, Python 스택은 어떤 함수를 실행하다 기다리는지 보여 줍니다. 별도 실행의 PID 153에서는 메인이 `join()`에서 워커 종료를 기다렸고 두 워커는 각각 `thread_1_logic`과 `thread_2_logic`에 있었습니다. 권한 오류가 나면 스택 미확인으로 기록합니다.
+
+**어디까지 결론 내릴 수 있나요?**　이 실험의 시스템 자료로는 여러 스레드의 동기화 대기와 CPU 활동 정체까지 확인했습니다. 앱 로그를 전혀 사용할 수 없다면 디버거나 락 추적 도구로 락별 획득·해제·대기 이벤트와 TID를 연결해 순환을 확인해야 합니다. 그 연결이 없다면 ‘교착 의심’으로 남기고 정상 유휴, 외부 응답 대기, 일시적인 락 경합도 조사합니다.
 
 ## 항목 4 · 운영 상황을 가정한 설계와 회고
 
