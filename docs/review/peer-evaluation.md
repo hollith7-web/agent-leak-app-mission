@@ -675,9 +675,72 @@ tail -n 4 evidence/oom-before/run.txt
 
 ### 3-2. CPU 과점유 시 단일 프로세스를 종료하는 것이 시스템 보호에 왜 필요한지 근거를 제시할 수 있는가?
 
-**관련 명령**　[kill과 wait](linux-commands.md#cmd-kill)
+**답변 예시**　“CPU를 계속 쓰는 작업 때문에 다른 요청이 제때 실행되지 못하면 응답이 늦어지고, 재시도까지 쌓여 장애가 퍼질 수 있습니다. 이때 문제 프로세스 하나를 종료하면 그 프로세스가 쓰던 CPU 시간을 다른 작업에 돌려줄 수 있습니다. 다만 처리 중인 작업이 끊길 수 있어서, 먼저 부하를 줄이거나 CPU 사용량을 제한하겠습니다. 그래도 다른 서비스에 피해가 계속되면 새 요청을 정상 인스턴스로 돌리고 문제 프로세스를 종료하겠습니다.”
 
-**답변 예시**　여러 runnable 작업이 제한된 코어를 두고 경쟁하면 다른 요청이 실행될 때까지 기다리는 시간이 길어질 수 있습니다. 긴급 상황에서 문제 워커 하나를 격리하거나 종료하면 그 워커가 소비하던 실행 시간을 다른 작업에 돌려줄 수 있습니다. 대가는 처리 중 요청의 실패입니다. 운영에서는 작업 수 제한·유입 제한·정상 복제본 전환이 가능한지도 함께 판단하겠습니다.
+#### ① 이 로그는 누가 남겼나요? Linux에서 실제 적용 여부는 어떻게 확인했나요?
+
+```text
+[SafetyGuard] Process priority lowered (nice=10).
+```
+
+**이 문장은 앱이 출력했습니다.** [앱 출력 17행](../../results/evidence/cpu-after/stdout.log#L17)에서 `SafetyGuard`가 자신의 우선순위를 낮췄다고 알립니다. 아래 [run-case.sh 49행](../../scripts/run-case.sh#L49)이 앱의 표준 출력과 표준 오류를 한 파일에 저장합니다. 이 문장을 Linux 커널이 자동으로 작성한 기록으로 해석하면 안 됩니다.
+
+```bash
+setsid "$binary" > "$result/stdout.log" 2>&1 &
+```
+
+[출력 저장 기호 해설](linux-commands.md#cmd-redirect) · [실험기가 실행한 ps 명령](../../scripts/run-case.sh#L82-L83)
+
+**실제 값은 운영체제에 따로 물어봅니다.** 앱 실행 중 아래 명령에 현재 작업 PID를 넣습니다. 1195는 이전 실험의 예시입니다.
+
+```bash
+ps -L -p 1195 -o pid,tid,cls,ni,stat,pcpu,comm
+```
+
+[ps 옵션](linux-commands.md#cmd-ps) · [40 설정의 실제 ps 원본](../../results/evidence/cpu-after/system.log#L3-L12)에서 필요한 열만 추리면 다음과 같습니다.
+
+```text
+ PID   TID  CLS  NI  STAT  %CPU  COMMAND
+1195  1195   TS  10   SN   65.8  agent-leak-app-
+```
+
+- `NI`가 nice 값입니다. 작업 스레드는 10이고 [부모 런처 1188은 0](../../results/evidence/cpu-after/system.log#L6-L8)입니다. 같은 실행 파일 이름이 보여도 작업 PID를 확인해야 합니다. `system.log`는 실행기가 이런 명령의 출력을 모은 파일입니다.
+- 일반 스케줄링에서 nice는 −20부터 19까지이며 값이 클수록 같은 그룹의 경쟁 작업에 비해 우선순위가 낮아집니다. 경쟁자가 없으면 한 코어를 계속 쓸 수도 있습니다. **nice=10은 CPU 10% 제한을 뜻하지 않습니다.** 위의 65.8%는 시작 이후 평균 성격의 값입니다. [Linux 스케줄링 설명](https://man7.org/linux/man-pages/man7/sched.7.html)
+- [100 설정에서도 NI는 10](../../results/evidence/cpu-before/system.log#L6-L8)이었습니다. 따라서 두 실험의 종료 여부가 달라진 원인을 nice 변경으로 설명할 수 없습니다.
+
+#### ② 종료하기 전에 어떤 방법을 선택할 수 있나요?
+
+|관찰한 상황|선택할 방법|기대 효과와 한계|
+|---|---|---|
+|백그라운드 작업과 사용자 요청이 같은 CPU를 놓고 경쟁함|nice로 시작 우선순위를 정하거나 renice로 실행 중 조정|중요한 작업에 CPU를 더 배분할 수 있습니다. 사용량 상한은 보장하지 않습니다.|
+|앱이 스스로 계산량을 조절할 수 있음|Cooldown으로 일시적으로 부하 감소|작업을 유지하면서 부하를 줄입니다. 무한 루프 등으로 제어 코드가 실행되지 않으면 효과가 없습니다.|
+|한 서비스 안의 여러 프로세스가 과도하게 CPU를 씀|cgroup으로 서비스 전체의 CPU 시간 제한|앱이 응답하지 않아도 커널이 제한합니다. 너무 낮게 잡으면 처리 지연과 대기열이 늘어납니다.|
+|특정 프로세스를 일시적으로 제한해야 함|cpulimit으로 실행과 정지를 반복|간단한 임시 조치입니다. 락을 보유한 채 정지하면 다른 작업의 대기가 길어질 수 있습니다.|
+|요청 폭주나 과도한 재시도가 원인임|요청 수·동시 실행 수 제한, 재시도 간격 확대|새로 생기는 일을 줄입니다. 일부 요청은 거절하거나 뒤로 미뤄야 합니다.|
+|정상적인 요청량이 서버 처리 용량을 넘어섬|여유 있는 복제본에 분산하거나 서버 추가|처리 용량이 늘어납니다. 모든 복제본이 같은 결함을 실행한다면 증설만으로 해결하기 어렵습니다.|
+
+**이번 미션에서 관측한 Cooldown**　[앱 로그 74~80행](../../results/evidence/cpu-after/stdout.log#L74-L80)에서 메모리 메시지를 제외한 발췌입니다.
+
+```text
+[CpuWorker] Peak reached (40.00%). Starting cooldown...
+[CpuWorker] Current Load: 40.00%
+[CpuWorker] Current Load: 39.15%
+[CpuWorker] Current Load: 37.43%
+```
+
+`CPU_MAX_OCCUPY=40`에서는 앱의 자체 부하 지표가 내려갔고 [46.10초까지 생존](../../results/evidence/cpu-after/run.txt#L18-L19)했습니다. 반면 [100 설정에서는 56.36%에 위반 메시지](../../results/evidence/cpu-before/stdout.log#L39-L40)가 찍혔습니다. 이 실험에서 확인한 완화 동작은 앱의 Cooldown입니다. 커널의 CPU 상한을 설정한 실험은 아닙니다.
+
+**운영 예시**　systemd로 관리하는 서비스라면 아래처럼 CPU 시간에 한도를 둘 수 있습니다. `agent.service`는 예시 이름입니다. 이 명령은 실행 중인 서비스 설정을 변경하므로 과제 재현에는 사용하지 않습니다.
+
+```bash
+systemctl set-property --runtime agent.service CPUQuota=40%
+```
+
+`--runtime`은 재부팅 후에도 남는 설정을 만들지 않습니다. `CPUQuota=40%`는 이 서비스 소속 작업 전체에 한 코어의 40%에 해당하는 CPU 시간 예산을 줍니다. 예를 들어 할당 주기가 100ms라면 합계 40ms입니다. 순간적으로 40%를 넘을 수도 있습니다. [systemd CPUQuota 설명](https://man7.org/linux/man-pages/man5/systemd.resource-control.5.html) · [cgroup 해설](linux-commands.md#cmd-cgroup)
+
+#### ③ 제한해도 회복되지 않으면 어떻게 종료하나요?
+
+정상 복제본에 여유가 있으면 요청을 옮기고, 문제 PID와 시작 시각을 다시 확인합니다. 가능하면 처리 중인 작업을 마치게 한 뒤 SIGTERM으로 종료를 요청합니다. 정해진 시간 안에 반응하지 않고 피해가 지속될 때만 강제 종료를 검토합니다. 복구 후에는 응답 지연, 오류율, 대기열, 작업 완료 건수와 재시작 반복 여부를 확인합니다. [kill과 wait 해설](linux-commands.md#cmd-kill)
 
 **종료 코드가 같은 두 경우를 구분하기**　아래 두 줄은 추가 실험의 커널 기록에서 발신자와 대상만 추린 것입니다. [live-capture.md 93~99행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/results/live-capture.md?plain=1#L93-L99) · [live-capture.md 127~130행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/results/live-capture.md?plain=1#L127-L130)
 
