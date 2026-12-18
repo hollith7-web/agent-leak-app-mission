@@ -1,5 +1,65 @@
 # 동료평가 문항별 답변과 증거 확인법
 
+## 이 Windows PC에서 Linux 실험 다시 돌리기 · 동료평가용
+
+**내 PC에서 발표할 때는 PowerShell을 열고 아래 두 줄을 한 번에 붙여 넣는다.** 이미 준비해 둔 QEMU와 실험 이미지를 사용한다. 별도로 WSL을 설치하거나 Ubuntu 창을 열 필요가 없다.
+
+```powershell
+Set-Location "$HOME\Documents\Codex\2026-12-08\new-chat-4\work"
+python .\peer-local.py
+```
+
+> **사용 범위**　이 명령은 최초 실험에 쓴 Windows PC 전용이다. `work` 폴더의 실행 도우미, 과제 바이너리가 든 이미지와 QEMU는 공개 저장소에 포함하지 않았다. 다른 PC에서 저장소만 내려받았다면 바로 아래 **Linux에서 직접 실행하기** 절을 따른다. 이 로컬 데모는 교착 두 조건을 실시간으로 비교한다. OOM·CPU까지 시연할 때는 아래 Linux 실습 3단계를 참고한다.
+
+### 화면에서 무엇을 보여 주나요?
+
+1. `Log:` 뒤에 이번 실행의 파일 경로가 뜬다. `LAB_READY`와 `Linux 6.1.0-50-amd64`, `Ubuntu 24.04.3 LTS`가 보이면 가상 머신이 부팅된 것이다. 검은색 리눅스 창이 따로 뜨지 않는다.
+2. 첫 실행 약 18초 뒤 `PID TID STAT WCHAN TIME RSS` 표가 나온다. 같은 PID 아래 서로 다른 TID가 `futex_wait_queue`에서 대기하는지 보고, 바로 이어지는 두 워커의 `BLOCKED`와 CSV 표본을 읽는다.
+3. 각 조건을 32초씩 관찰한다. 부팅과 정리까지 1~2분 정도 기다린다. 화면이 잠시 조용해도 두 번째 실행이 끝나야 결과가 모인다. 출력 순서보다 각 줄 앞의 **before / after 폴더 이름**을 먼저 본다.
+4. `PASS: deadlock comparison`이 출력되면 비교가 끝난다. 가상 머신은 자동 종료되고 Windows에는 요약 로그가 남는다. 가상 머신 안의 개별 파일은 종료 후 사라진다.
+
+```text
+deadlock-before/stdout.log  → Worker-Thread-1 ... BLOCKED
+deadlock-before/stdout.log  → Worker-Thread-2 ... BLOCKED
+deadlock-after/stdout.log   → All tasks completed.
+두 run.txt                  → OBSERVATION=alive_at_deadline
+```
+
+**발표할 때 할 말**　“Windows에서 QEMU로 리눅스 가상 머신을 띄웠습니다. 메모리 설정 512 MB와 CPU 설정 40%는 고정하고 동시 실행만 켰다가 껐습니다. 두 경우 모두 관찰 기한까지 살아 있지만, 동시 실행에서는 두 워커가 서로의 락을 기다렸고 직렬 실행에서는 완료 로그가 나왔습니다. 그래서 PID와 작업 완료를 따로 확인했습니다.”
+
+### 결과를 다시 보려면
+
+같은 PowerShell에서 다음 명령을 실행한다. 최근 실험을 다시 읽으므로 프로그램을 한 번 더 돌릴 필요가 없다.
+
+```powershell
+$log = Get-ChildItem -File -Filter 'peer-*.log' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+Select-String -Path $log.FullName -Pattern 'futex_wait|LOCK ACQUIRED|BLOCKED|All tasks completed|OBSERVATION=|PEER_DONE='
+notepad.exe $log.FullName
+```
+
+`PEER_DONE=0`은 검사 셸이 정상 종료했다는 뜻이다. 실제 두 조건의 차이는 위의 로그로 확인한다. `WAIT_STATUS=143`과 `alive_at_deadline`이 함께 나온 경우에는 관찰 기한 후 실험기가 정리한 결과다. 실행이 실패하면 `Log:`에 표시된 파일의 마지막 줄과 PowerShell 오류를 함께 확인한다.
+
+### 이 PC에서는 어떤 순서로 실행했나요?
+
+|단계|실제 역할|
+|---|---|
+|Windows · `peer-local.py`|발표용으로 추가한 실행 도우미다. `qemu\qemu-system-x86_64.exe`로 `linux` 커널과 `demo.gz` 이미지를 불러온다. CPU 2개와 메모리 2,048 MiB를 할당하고 외부 네트워크 장치 없이 실행한다.|
+|Linux · `guide-check.sh`|부팅된 게스트에서 일반 사용자 권한으로 실행한다. 첫 실험 도중 `ps -L`과 `tail`로 대기 위치, 앱 로그, 측정값을 읽고 두 번째 실험까지 실행한다.|
+|Linux · [run-case.sh](../../scripts/run-case.sh)|과제 앱을 실행하고 실험별 폴더를 만든다. 앱의 메시지는 `stdout.log`로 보낸다.|
+|Linux · [monitor.sh](../../scripts/monitor.sh)|앱과 별도로 실행되는 셸 스크립트가 `/proc`에서 CPU와 RSS를 측정해 `monitor.csv`에 쓴다. PowerShell 화면에는 각 파일의 발췌가 보인다.|
+
+다음은 `guide-check.sh` 안에서 두 조건을 실행하는 부분이다. 위 PowerShell 명령이 자동으로 수행하므로 따로 입력할 필요가 없다.
+
+```bash
+bash scripts/run-case.sh "$APP" "$RUN/deadlock-before" 512 40 true 32 &
+job=$!
+# 중간의 관찰 명령은 생략
+wait "$job"
+bash scripts/run-case.sh "$APP" "$RUN/deadlock-after" 512 40 false 32
+```
+
+`&`는 첫 실험을 뒤에서 실행해 그동안 관찰 명령을 쓸 수 있게 한다. 실제 스크립트는 `job=$!`로 그 백그라운드 프로세스의 PID를 저장하고 `wait "$job"`으로 종료를 기다린다. 두 실험이 같은 포트를 동시에 사용하지 않게 하기 위해서다.
+
 ## Linux에서 직접 실행하기 · 동료평가 실습
 
 **처음이라면 1~3단계만 따라 하면 된다.** 실제 과제 프로그램을 두 번 실행해 교착이 발생한 경우와 회피한 경우를 약 1분 동안 비교한다. 4단계는 평가자 앞에서 셸 명령으로 같은 실험을 직접 보여 주는 방법이다. 두 실험은 같은 포트를 쓰므로 앞선 실행을 마친 뒤 다음 실험을 시작한다.
