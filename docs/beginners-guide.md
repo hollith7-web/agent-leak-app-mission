@@ -97,7 +97,7 @@ bash "$runner" "$binary" "$results/oom-after" 200 40 false 48
 
 ### 3.2 PID를 내가 직접 입력해야 하나요?
 
-전체 실험을 실행할 때는 자동입니다. [실제 코드](../scripts/run-case.sh#L41-L56)에서 핵심 세 줄만 골랐습니다.
+전체 실험을 실행할 때는 자동입니다. [실제 코드](../scripts/run-case.sh#L49-L68)에서 핵심 세 줄만 골랐습니다.
 
 ```bash
 setsid "$binary" > "$result/stdout.log" 2>&1 &
@@ -353,15 +353,15 @@ A는 `Shared_Memory_A`라는 공유 메모리 자원이고 B는 `Socket_Pool_B`�
 <a id="check"></a>
 ## 8. 결과 폴더를 열면 어디부터 읽나요?
 
-한 실험의 폴더 안에서 아래 순서로 읽으세요. `oom-after`의 사례를 다시 사용합니다.
+[압축을 푼 원본 폴더](../results/evidence/oom-after/)에서 아래 순서로 읽으세요. `oom-after`의 사례를 다시 사용합니다.
 
 |순서|파일|확인할 질문|실제 답|
 |---|---|---|---|
-|1|`run.txt`|어떤 설정으로 언제까지 관찰했나?|200 MB, CPU 40, 동시 실행 끔. 최대 48초 중 26.46초에 종료 감지|
-|2|`stdout.log`|앱이 마지막으로 무슨 말을 했나?|200 MB 도달, 331번 자체 종료|
-|3|`monitor.csv`|같은 시간에 리눅스가 본 메모리는 어떻게 변했나?|331번의 RSS가 계단식으로 증가|
-|4|`system.log`|다른 도구에서도 상태를 확인할 수 있나?|`ps`로 프로세스 목록, `top`으로 짧은 구간의 CPU 활동을 대조|
-|5|`monitor.stderr`|수집 중 오류가 있었나?|예상한 표본이 빠졌을 때 확인하는 파일|
+|1|[run.txt](../results/evidence/oom-after/run.txt)|어떤 설정으로 언제까지 관찰했나?|200 MB, CPU 40, 동시 실행 끔. 최대 48초 중 26.46초에 종료 감지|
+|2|[stdout.log](../results/evidence/oom-after/stdout.log)|앱이 마지막으로 무슨 말을 했나?|200 MB 도달, 331번 자체 종료|
+|3|[monitor.csv](../results/evidence/oom-after/monitor.csv)|같은 시간에 리눅스가 본 메모리는 어떻게 변했나?|331번의 RSS가 계단식으로 증가|
+|4|[system.log](../results/evidence/oom-after/system.log)|다른 도구에서도 상태를 확인할 수 있나?|`ps`로 프로세스 목록, `top`으로 짧은 구간의 CPU 활동을 대조|
+|5|[monitor.stderr](../results/evidence/oom-after/monitor.stderr)|수집 중 오류가 있었나?|예상한 표본이 빠졌을 때 확인하는 파일|
 
 파일 이름이 같아도 상위 폴더가 다르면 다른 실행입니다. 시간이 `+00:00`으로 끝나면 세계 표준시 기준이고 `+09:00`이면 한국 시간 기준입니다. 예를 들어 `09:11:17+00:00`과 `18:11:17+09:00`은 같은 순간입니다.
 
