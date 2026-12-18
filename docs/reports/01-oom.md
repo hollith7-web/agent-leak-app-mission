@@ -11,6 +11,19 @@ bash scripts/run-case.sh ./agent-leak-app-x86 ./oom-after 200 40 false 48
 
 ## 2. Evidence & Logs (증거 자료)
 
+**원본 바로 보기**　링크를 누르면 GitHub에서 해당 파일의 근거 구간이 열립니다. [전체 폴더](../../results/evidence/) · [ZIP 다운로드](../../results/evidence.zip)
+
+|확인할 내용|원본에서 볼 부분|
+|---|---|
+|50 MB · 리눅스 측정|[PID 171의 RSS 증가 · 15~29행](../../results/evidence/oom-before/monitor.csv?plain=1#L15-L29) · [7초 ps 대조 · 35~41행](../../results/evidence/oom-before/system.log#L35-L41)|
+|50 MB · 앱과 실행기|[한도 도달과 자체 종료 · 30~33행](../../results/evidence/oom-before/stdout.log#L30-L33) · [9.02초, 137 · 9~18행](../../results/evidence/oom-before/run.txt#L9-L18)|
+|200 MB · 같은 실험 반복|[PID 331의 계단식 증가 · 16~94행](../../results/evidence/oom-after/monitor.csv?plain=1#L16-L94) · [25 → 200 MB · 30~39행](../../results/evidence/oom-after/stdout.log#L30-L39) · [26.46초, 137 · 9~18행](../../results/evidence/oom-after/run.txt#L9-L18)|
+|추가 확인|[별도 콘솔에서 SELF-TERMINATED · 34~39행](../../results/evidence/console/oom.log#L34-L39) · [커널 OOM 기록 · 1~3행](../../results/evidence/kernel-oom.txt#L1-L3)|
+|반복 실험 · 별도 PID|[변경 전 · 9~18행](../../results/evidence/suite-qa/oom-before/run.txt#L9-L18) · [변경 후 · 9~18행](../../results/evidence/suite-qa/oom-after/run.txt#L9-L18)|
+
+변경 전 CSV의 시각은 UTC(+00:00)입니다. 09:11:17에 9시간을 더하면 앱 로그의 한국 시간 18:11:17과 같습니다.
+
+
 | 실행 경과 | PID | monitor.sh RSS |
 | --- | ---: | ---: |
 | 4.15초 | 171 | 17,768 KiB |
@@ -18,7 +31,7 @@ bash scripts/run-case.sh ./agent-leak-app-x86 ./oom-after 200 40 false 48
 | 8.12초 | 171 | 43,636 KiB |
 | 25.98초 (After) | 331 | 197,456 KiB |
 
-`ps -L`의 Before 7초 표본도 PID 171의 RSS 43,636 KiB를 기록했다. 18:11:17 KST에 MemoryGuard가 `Memory limit exceeded (50MB >= 50MB)`와 `Self-terminating process 171`을 남겼다. wait는 137이었다. PTY 재실행은 `SELF-TERMINATED (Memory Limit Exceeded)`까지 기록했다. 게스트의 `oom_kill`은 0이었고 dmesg에 OOM 종료 흔적이 없었다. [실측 원본 ZIP](../../results/evidence.zip)에서 확인할 경로는 `evidence/oom-before/`, `evidence/oom-after/`, `evidence/console/oom.log`, `evidence/kernel-oom.txt`입니다.
+`ps -L`의 Before 7초 표본도 PID 171의 RSS 43,636 KiB를 기록했다. 18:11:17 KST에 MemoryGuard가 `Memory limit exceeded (50MB >= 50MB)`와 `Self-terminating process 171`을 남겼다. wait는 137이었다. PTY 재실행은 `SELF-TERMINATED (Memory Limit Exceeded)`까지 기록했다. 게스트의 `oom_kill`은 0이었고 dmesg에 OOM 종료 흔적이 없었다.
 
 ## 3. Root Cause Analysis (근본 원인)
 
