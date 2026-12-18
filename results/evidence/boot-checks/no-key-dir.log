@@ -1,0 +1,17 @@
+>>> Starting Agent Boot Sequence...
+[1/6] Checking User Account               [OK]
+   ... Running as service user 'nobody' (uid=65534)
+[2/6] Verifying Environment Variables     [FAIL]
+   >>> File not found: /lab/runtime/boot-checks/no-key-dir/home/api_keys
+[3/6] Checking Required Files             [FAIL]
+   >>> Skipped due to previous critical failure.
+[4/6] Checking Port Availability          [FAIL]
+   >>> Skipped due to previous critical failure.
+[5/6] Verifying Log Permission            [FAIL]
+   >>> Skipped due to previous critical failure.
+[6/6] Verifying Mission Environment       [FAIL]
+   >>> Skipped due to previous critical failure.
+--------------------------------------------------
+System Boot Failed. Process Terminated.
+
+WAIT_STATUS=1
