@@ -338,15 +338,24 @@ python scripts/demo.py deadlock --speed 3
 
 ### 1-8. [Evidence] 리포트에 PID, 로그 타임스탬프, 핵심 로그 메시지가 포함된 증거(스크린샷 또는 로그 발췌)가 첨부되어 있는가?
 
-**답변 예시**　로그 발췌와 원본을 제출했습니다. 아래 경로는 ZIP을 풀어 생기는 evidence/ 기준입니다. run.txt에서 설정과 실행 경계를 먼저 확인하고, 같은 폴더의 stdout.log, monitor.csv, system.log를 대조하면 됩니다.
+**답변 예시**　네. 세 리포트 모두 **로그 발췌와 원본 파일의 해당 줄로 바로 이동하는 링크**를 첨부했습니다. [압축을 풀어 올린 증거 폴더](../../results/evidence/)에서 ZIP을 내려받지 않고 확인할 수 있습니다. 앱 메시지에 PID가 없는 경우에는 같은 실행의 `system.log`에서 작업 PID를 찾고, `run.txt`와 시각을 대조했습니다.
 
-|사례|평가자가 짚어 볼 값|원본 위치|
-|---|---|---|
-|OOM|PID 171, 18:11:17 KST, 50MB >= 50MB와 Self-terminating process 171|oom-before/stdout.log 30~33행|
-|CPU|PID 745의 구간 CPU와 18:12:46.467의 Threshold Violated! (56.36%)|cpu-before/monitor.csv 및 stdout.log 39~40행|
-|Deadlock|PID 1973의 스레드 상태와 18:13:44.762·.764의 두 BLOCKED|deadlock-before/system.log 및 stdout.log 41~42행|
+**평가자에게 보여 줄 세 가지 증거**　아래는 2026년 12월 8일 최초 실행입니다. 각 행에서 왼쪽부터 링크를 열면 작업 프로세스, 앱이 출력한 메시지, 실행 결과를 순서대로 확인할 수 있습니다.
 
-한 줄에 모든 필드가 들어 있지 않을 때는 같은 실행의 PID 및 시간창으로 연결합니다. 다른 실행에서 수집한 PTY 메시지나 스택은 보강 증거로 표시했습니다. [원본 ZIP](../../results/evidence.zip) · [파일별 줄 번호](../../results/repeat-results.md)
+|리포트|① 시스템에서 확인한 작업 PID|② 앱 로그 시각과 핵심 메시지|③ 실행기가 기록한 결과|
+|---|---|---|---|
+|[OOM](../reports/01-oom.md)|[부모 159 → PID 171](../../results/evidence/oom-before/system.log#L2-L5)|[09:11:17,200 UTC에 `Memory limit exceeded (50MB >= 50MB)`, 2ms 뒤 `Self-terminating process 171`](../../results/evidence/oom-before/stdout.log#L32-L33)|[9.02초에 종료, 상태 137](../../results/evidence/oom-before/run.txt#L17-L18)|
+|[CPU Spike](../reports/02-cpu.md)|[부모 737 → PID 745](../../results/evidence/cpu-before/system.log#L2-L5)|[18:12:46,467 KST에 `CPU Threshold Violated! (56.36%)`](../../results/evidence/cpu-before/stdout.log#L39-L40)|[29.29초에 종료, 상태 143](../../results/evidence/cpu-before/run.txt#L17-L18)|
+|[Deadlock](../reports/03-deadlock.md)|[부모 1963 → PID 1973](../../results/evidence/deadlock-before/system.log#L2-L5)|[18:13:44,762 KST에 워커 1이 B를, 18:13:44,764에 워커 2가 A를 기다리며 각각 `BLOCKED`](../../results/evidence/deadlock-before/stdout.log#L34-L42)|[32.02초까지 생존 후 실험기가 정리, 상태 143](../../results/evidence/deadlock-before/run.txt#L17-L19)|
+
+**꼬리 질문. 한 줄에 PID와 메시지가 모두 없으면 어떻게 같은 실행임을 확인하나요?**
+
+CPU 사례를 열어 보면 [앱 로그 40행](../../results/evidence/cpu-before/stdout.log#L40)에는 `CpuWorker`와 위반 시각만 보입니다. 같은 폴더의 [run.txt 17행](../../results/evidence/cpu-before/run.txt#L17)에서 런처가 737임을 확인합니다. [monitor.csv 102행](../../results/evidence/cpu-before/monitor.csv?plain=1#L102)에서 18:12:46의 PID가 745, PPID가 737이므로 이 런처의 자식임을 확인할 수 있습니다. 56.36%는 앱의 판정값입니다. 같은 초의 CSV는 별도 구간을 측정하므로 수치가 같을 필요는 없습니다.
+
+- **시각을 맞출 때** OOM 원본의 09:11:17 UTC는 한국 시각 18:11:17입니다. [실행 기록의 +00:00](../../results/evidence/oom-before/run.txt#L18)을 보고 9시간을 더했습니다.
+- **종료 원인을 설명할 때** CPU와 교착은 모두 143입니다. 교착에서는 [31초에도 살아 있던 스레드](../../results/evidence/deadlock-before/system.log#L305-L313)와 `LAB_CLEANUP` 기록이 있어 기한 후 정리였음을 구분할 수 있습니다. 별도 실행의 [스택과 TID](../../results/live-capture.md)는 보강 자료로만 사용했습니다.
+
+[전체 원본 폴더](../../results/evidence/) · [반복 실험 비교와 파일별 줄 번호](../../results/repeat-results.md) · [일괄 다운로드용 ZIP](../../results/evidence.zip)
 
 ## 항목 2 · 진단 도구와 판단 순서
 
