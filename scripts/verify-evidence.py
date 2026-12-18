@@ -9,6 +9,29 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def verify_boot(directory):
+    reasons = {
+        "no-home": "Critical Env 'AGENT_HOME' is missing",
+        "wrong-port": "Port mismatch (Expected 15034, Got 15035)",
+        "no-upload": "Directory not found:",
+        "no-key-dir": "File not found:",
+        "wrong-key": "Invalid Content in secret.key",
+        "no-log-write": "cannot write to",
+        "low-mem": "MEMORY_LIMIT too low (49MB)",
+        "high-cpu": "CPU_MAX_OCCUPY invalid (101%)",
+        "bad-bool": "Invalid MULTI_THREAD_ENABLE: 'maybe'",
+    }
+    for name, reason in reasons.items():
+        log = (directory / f"{name}.log").read_text(encoding="utf-8")
+        first = re.search(r"^\s*>>> (.+)$", log[log.index("[FAIL]"):], re.M) if "[FAIL]" in log else None
+        require(first and reason in first[1] and "System Boot Failed" in log
+                and log.rstrip().endswith("WAIT_STATUS=1"), f"Unexpected boot failure: {name}")
+    for value in ("yes", "no", "1", "0"):
+        log = (directory / f"{value}.log").read_text(encoding="utf-8")
+        require("All Boot Checks Passed!" in log, f"Boot alias: {value}")
+    print("Boot checks passed (9 rejection reasons, 4 accepted aliases).")
+
+
 def load_run(root, name):
     directory = root / name
     read = lambda file: (directory / file).read_text(encoding="utf-8")
@@ -24,7 +47,10 @@ def load_run(root, name):
     samples = list(csv.DictReader(read("monitor.csv").splitlines()))
     candidates = {row["pid"] for row in samples if row["ppid"] == launcher}
     require(candidates, f"{name}: application child PID missing")
-    child = max(candidates, key=lambda pid: max(int(r["rss_kib"]) for r in samples if r["pid"] == pid))
+    # Baseline evidence describes a single application worker. Never guess by RSS.
+    identities = {(r["pid"], r.get("start_ticks")) for r in samples if r["pid"] != launcher}
+    require(len(identities) == 1, f"{name}: ambiguous workers {identities}, inspect per-PID results")
+    child = next(iter(candidates))
     rows = [row for row in samples if row["pid"] == child]
     observation, seconds, status = result.groups()
     return {
@@ -91,14 +117,16 @@ def compare(root):
         require(sequence == [(task, event) for task in "ABC" for event in ("Started", "Completed")], "Scheduling log order")
         require("SCHED_OTHER" in normal["tools"], "Application scheduler policy")
         require((root / "rr-verified/rr-meta.txt").read_text().count("SCHED_RR") == 3, "RR control policies")
-        for name in ("no-home", "wrong-port", "no-upload", "no-key-dir", "wrong-key", "no-log-write", "low-mem", "high-cpu", "bad-bool"):
-            require("WAIT_STATUS=1\n" in (root / f"boot-checks/{name}.log").read_text(), f"Boot negative case: {name}")
-        for value in ("yes", "no", "1", "0"):
-            require("All Boot Checks Passed!" in (root / f"boot-checks/{value}.log").read_text(), f"Boot alias: {value}")
+        verify_boot(root / "boot-checks")
     print("Evidence verification passed.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
-    compare(parser.parse_args().root)
+    parser.add_argument("--boot-only", action="store_true")
+    args = parser.parse_args()
+    if args.boot_only:
+        verify_boot(args.root)
+    else:
+        compare(args.root)

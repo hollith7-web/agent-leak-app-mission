@@ -77,7 +77,7 @@ def samples(folder, meta):
         return []
     lines = read_file(folder, "monitor.csv").splitlines(keepends=True)
     rows = csv.DictReader(line for line in lines if line.endswith("\n"))
-    return [row for row in rows if row["ppid"] == launcher[1]]
+    return [row for row in rows if row["pid"] != launcher[1]]
 
 
 def show_row(row, limit):
@@ -127,10 +127,10 @@ def replay(folder, topic, limit, speed):
 def live(folder, topic, settings, binary):
     env = dict(os.environ, PYTHONUNBUFFERED="1", TZ="KST-9")
     # A classroom demo should not send notifications to an inherited webhook.
-    for key in ("ALERT_WEBHOOK_URL", "ALERT_CPU_PCT", "ALERT_RSS_KIB", "ALERT_SAMPLES"):
+    for key in ("ALERT_GROWTH_KIB_S", "ALERT_WEBHOOK_URL", "ALERT_CPU_PCT", "ALERT_RSS_KIB", "ALERT_SAMPLES"):
         env.pop(key, None)
     if topic == "monitor":
-        env.update(ALERT_RSS_KIB="40960", ALERT_SAMPLES="3")
+        env.update(ALERT_GROWTH_KIB_S="1024", ALERT_RSS_KIB="40960", ALERT_SAMPLES="3")
     cmd = ["bash", str(HERE / "run-case.sh"), str(binary), str(folder), *map(str, settings)]
     env["DEMO_TRACE"] = "1"
     print("[demo.py → Bash]", shlex.join(cmd), flush=True)
@@ -155,9 +155,10 @@ def live(folder, topic, settings, binary):
                         print(sources[filename], line.strip(), flush=True)
             for row in rows[count:]:
                 pid, parent = row["pid"], row["ppid"]
-                if pid not in explained:
-                    explained.add(pid)
-                    print(f"[monitor.sh] /proc/{parent}/task/{parent}/children → 런처 {parent}의 자식 PID {pid} 발견")
+                identity = (pid, row.get("start_ticks"))
+                if identity not in explained:
+                    explained.add(identity)
+                    print(f"[monitor.sh] /proc/{parent}/task/*/children → 부모 {parent}의 자식 PID {pid} 발견")
                     print(f"[메모리] while read -r name amount _ 로 /proc/{pid}/status를 읽고 VmRSS: 두 번째 값 추출 → {row['rss_kib']} KiB")
                     print(f"[CPU] /proc/{pid}/stat의 사용자·커널 틱 증가량 ÷ getconf CLK_TCK ÷ 경과 초 × 100 · 첫 표본 N/A")
                     print(f"[시간] /proc/uptime에서 시작값을 뺀 초 · printf로 CSV 한 행 기록 후 sleep {env.get('MONITOR_INTERVAL') or '0.5'}")
@@ -184,6 +185,16 @@ def result(folder):
     observed, seconds, status = match.groups()
     alive = observed == "alive_at_deadline"
     label = "기한까지 생존 후 실험기 정리" if alive else "관측 중 종료"
+    workers = {}
+    for row in rows:
+        key = (row["pid"], row.get("start_ticks", "기존 CSV"))
+        workers.setdefault(key, []).append(row)
+    for (pid, start), group in workers.items():
+        cpu = [float(r["process_cpu_pct"]) for r in group if r["process_cpu_pct"] != "NA"]
+        rss = max(int(r["rss_kib"]) for r in group)
+        vsz = max((int(r["vsz_kib"]) for r in group if r.get("vsz_kib")), default=None)
+        print(f"  부모 {group[0]['ppid']} → PID {pid} (시작 틱 {start}) · 최고 RSS {rss} KiB"
+              f" · 최고 VSZ {str(vsz)+' KiB' if vsz else '미수집'} · 최고 구간 CPU {str(max(cpu))+'%' if cpu else 'NA'}")
     peak = max(int(r["rss_kib"]) for r in rows) / 1024
     print(f"  결과  {seconds}초 · {label} · wait {status} · RSS 최고 {peak:.2f} MiB")
     explain_exit(meta, log, observed, status)
@@ -197,6 +208,8 @@ def present(topic, args, root):
         print(f"[바꿀 값] {variable}={change}    [고정] {fixed}")
         print("[관찰 목표]", goal)
     elif topic == "monitor":
+        if args.live:
+            print("[추가 경보] RSS 증가율 ≥ 1024 KiB/s 연속 3구간 · 실제 시간차 사용")
         print("[경보 기준] ALERT_RSS_KIB=40960 (40 MiB) · ALERT_SAMPLES=3 · 세 번 연속이면 FIRING")
         print("[관찰 목표] 경보는 monitor.sh가 냅니다. 앱의 메모리 보호 한도 200 MB와 구분하세요.")
     else:
@@ -258,7 +271,7 @@ def present(topic, args, root):
         conclusion = "A → B → C 순차 완료. 앱 작업 순서는 FCFS와 일치하며 고정 우선순위도 가능"
     else:
         if args.live:
-            ok = "FIRING" in read_file(folder, "monitor.stderr")
+            ok = bool(re.search(r"FIRING pid=\d+ metric=rss_kib ", read_file(folder, "monitor.stderr")))
         else:
             ok = fired
         conclusion = "RSS 40 MiB 이상 3회 연속 관측 · 첫 경보 확인"
@@ -288,7 +301,10 @@ def main():
     parser.add_argument("topic", nargs="?", choices=MENU)
     parser.add_argument("--speed", type=float, default=10, help="재생 배속, 0은 대기 생략")
     parser.add_argument("--live", type=Path, metavar="BINARY", help="Linux 과제 바이너리")
+    parser.add_argument("--retry", action="store_true", help="실시간 조건 미충족 주제만 1회 재실행")
     args = parser.parse_args()
+    if args.retry and not args.live:
+        parser.error("--retry는 --live 전용입니다.")
     if not math.isfinite(args.speed) or (args.speed != 0 and args.speed < 0.1):
         parser.error("배속은 0 또는 0.1 이상의 유한한 숫자여야 합니다.")
     if args.live:
@@ -321,7 +337,20 @@ def main():
             runs.mkdir(exist_ok=True)
             root = Path(tempfile.mkdtemp(prefix="demo-", dir=runs)).resolve()
             print("실측 저장 위치", root, flush=True)
-            outcomes = [present(topic, args, root) for topic in topics]
+            outcomes = []
+            for topic in topics:
+                try:
+                    outcome = present(topic, args, root)
+                    if args.retry and not outcome[0]:
+                        retry = root / ("retry-" + topic)
+                        retry.mkdir()
+                        print(f"[재시도] 첫 판정 미충족 · 첫 기록 보존 · {retry}")
+                        passed, message = present(topic, args, retry)
+                        outcome = passed, "첫 판정 미충족 → 재시도 " + message
+                except (RuntimeError, OSError) as exc:
+                    outcome = False, f"실행 또는 수집 오류 · {exc}"
+                    print(outcome[1], flush=True)
+                outcomes.append(outcome)
         else:
             with zipfile.ZipFile(HERE.parent / "results/evidence.zip") as archive:
                 root = zipfile.Path(archive, "evidence/")

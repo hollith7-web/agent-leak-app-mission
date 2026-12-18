@@ -74,13 +74,13 @@ snapshot() {
     printf '\n=== %s elapsed=%ss ===\n' "$(date -Is)" "$SECONDS"
     trace "실행 후 ${SECONDS}초 · 대상 PID $pids · 상태 기록 → system.log"
     if [[ -z ${shown_tools:-} ]]; then
-        trace "ps -ef → 부모 확인 / ps -L -p $pids -o pid,tid,psr,cls,ni,stat,wchan:28,pcpu,time,rss,comm → 스레드와 대기 위치"
+        trace "ps -ef → 부모 확인 / ps -L -p $pids -o pid,tid,psr,cls,ni,stat,wchan:28,pcpu,time,rss,vsz,comm → 스레드와 대기 위치"
         trace "chrt -p ${pids%%,*} → 스케줄링 정책 (각 PID를 차례로 조회)"
         trace "top -b -H -w 120 -d 0.25 -n 2 -p $pids → 스레드별 CPU를 0.25초 간격으로 두 번 표시"
         shown_tools=1
     fi
     ps -ef | awk -v ids="$pids" 'BEGIN { n=split(ids,p,","); for(i=1;i<=n;i++) keep[p[i]]=1 } NR==1 || $2 in keep'
-    ps -L -p "$pids" -o pid,tid,psr,cls,ni,stat,wchan:28,pcpu,time,rss,comm || true
+    ps -L -p "$pids" -o pid,tid,psr,cls,ni,stat,wchan:28,pcpu,time,rss,vsz,comm || true
     for target in ${pids//,/ }; do
         chrt -p "$target" 2>/dev/null | sed "s/^/PID $target /" || true
     done
@@ -92,6 +92,11 @@ snapshot() {
 
 next=3
 while ((SECONDS < duration)) && kill -0 "$leader" 2>/dev/null; do
+    if ! kill -0 "$observer" 2>/dev/null && kill -0 "$leader" 2>/dev/null; then
+        echo "MONITOR_ERROR=observer_stopped_early" >> "$meta"
+        echo "Observer stopped early, see $result/monitor.stderr" >&2
+        exit 3
+    fi
     if ((SECONDS >= next)); then
         snapshot >> "$result/system.log" 2>&1
         next=$((next + 4))
@@ -113,7 +118,14 @@ fi
 status=0
 wait "$leader" 2>/dev/null || status=$?
 trace "wait $leader → 종료 상태 $status · 종료 주체는 앱 메시지와 정리 기록을 대조합니다."
-wait "$observer" || true
+monitor_rc=0
+wait "$observer" || monitor_rc=$?
+printf 'MONITOR_STATUS=%s\n' "$monitor_rc" >> "$meta"
+if ((monitor_rc != 0)) || ! awk -F, 'NR>1 && NF==13 && $8~/^[0-9]+$/ {ok=1} END {exit !ok}' "$result/monitor.csv"; then
+    echo "MONITOR_ERROR=invalid_capture" >> "$meta"
+    echo "Invalid capture, see $result/monitor.stderr" >&2
+    exit 3
+fi
 printf 'OBSERVATION=%s ELAPSED_S=%s WAIT_STATUS=%s END=%s\n' "$observed" \
     "$(awk -v start="$start" -v finish="$finish" 'BEGIN {printf "%.2f", finish-start}')" "$status" "$(date -Is)" >> "$meta"
 trap - EXIT

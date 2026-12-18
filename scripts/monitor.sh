@@ -4,7 +4,10 @@ set -euo pipefail
 export LC_ALL=C
 leader=${1:?usage: monitor.sh PID [interval-seconds]}
 interval=${2:-0.5}
-[[ $leader =~ ^[1-9][0-9]*$ ]] || exit 2
+[[ $leader =~ ^[1-9][0-9]*$ ]] && [[ -r /proc/$leader/stat ]] || { echo "Invalid or missing PID: $leader" >&2; exit 2; }
+[[ $interval =~ ^[0-9]+([.][0-9]+)?$ && $interval =~ [1-9] ]] || { echo "Invalid interval: $interval" >&2; exit 2; }
+declare -A previous_rss=()
+leader_start=
 source "$(dirname -- "${BASH_SOURCE[0]}")/alerts.sh"
 init_alerts
 hz=$(getconf CLK_TCK)
@@ -22,17 +25,18 @@ centiseconds() {
 }
 
 collect_tree() {
-    local pid=$1 children= child
+    local pid=$1 children= child file
     slots+=("$pid")
-    { IFS= read -r -d '' children < "/proc/$pid/task/$pid/children"; } 2>/dev/null || true
-    for child in $children; do
-        collect_tree "$child"
+    for file in /proc/"$pid"/task/*/children; do
+        children=
+        { IFS= read -r -d '' children < "$file"; } 2>/dev/null || true
+        for child in $children; do collect_tree "$child"; done
     done
 }
 
 centiseconds "$start"
 start=$REPLY
-printf 'timestamp,elapsed_s,guest_cpu_pct,pid,ppid,state,threads,rss_kib,mem_pct,process_cpu_pct,cpu_ticks\n'
+printf 'timestamp,elapsed_s,guest_cpu_pct,pid,ppid,state,threads,rss_kib,mem_pct,process_cpu_pct,cpu_ticks,start_ticks,vsz_kib\n'
 while :; do
     read -r now _ < /proc/uptime
     centiseconds "$now"
@@ -56,27 +60,37 @@ while :; do
         fi
         read -ra stat_fields <<< "${info##*) }"
         [[ ${stat_fields[0]} != Z ]] || continue
-        rss=0
+        rss=
         while read -r name amount _; do
             if [[ $name == VmRSS: ]]; then
                 rss=$amount
                 break
             fi
         done < "/proc/$pid/status" 2>/dev/null || continue
+        [[ -n $rss ]] || continue
+        if [[ $pid == "$leader" ]]; then
+            leader_start=${leader_start:-${stat_fields[19]}}
+            [[ $leader_start == "${stat_fields[19]}" ]] || break
+        fi
         ticks=$((stat_fields[11] + stat_fields[12]))
         key=$pid:${stat_fields[19]}
         cpu=NA
         if [[ -v previous_ticks[$key] ]] && ((now > previous_at[$key])); then
+            if [[ -n ${ALERT_GROWTH_KIB_S:-} ]]; then
+                growth=$((100 * (rss - previous_rss[$key]) / (now - previous_at[$key])))
+                observe_metric "$key" rss_growth_kib_s "$growth" "$ALERT_GROWTH_KIB_S" "$((growth >= ALERT_GROWTH_KIB_S))" "$stamp"
+            fi
             tenths=$((100000 * (ticks - previous_ticks[$key]) / (hz * (now - previous_at[$key]))))
             cpu=$(printf '%d.%d' "$((tenths / 10))" "$((tenths % 10))")
         fi
+        previous_rss[$key]=$rss
         previous_ticks[$key]=$ticks
         previous_at[$key]=$now
         mem=$((10000 * rss / mem_total))
         elapsed=$((now - start))
-        printf '%s,%d.%02d,%d.%d,%s,%s,%s,%s,%s,%d.%02d,%s,%s\n' \
+        printf '%s,%d.%02d,%d.%d,%s,%s,%s,%s,%s,%d.%02d,%s,%s,%s,%s\n' \
             "$stamp" "$((elapsed / 100))" "$((elapsed % 100))" "$((guest_cpu / 10))" "$((guest_cpu % 10))" \
-            "$pid" "${stat_fields[1]}" "${stat_fields[0]}" "${stat_fields[17]}" "$rss" "$((mem / 100))" "$((mem % 100))" "$cpu" "$ticks"
+            "$pid" "${stat_fields[1]}" "${stat_fields[0]}" "${stat_fields[17]}" "$rss" "$((mem / 100))" "$((mem % 100))" "$cpu" "$ticks" "${stat_fields[19]}" "$((stat_fields[20] / 1024))"
         if [[ -n ${ALERT_RSS_KIB:-} ]]; then
             observe_metric "$key" rss_kib "$rss" "$ALERT_RSS_KIB" "$((rss >= ALERT_RSS_KIB))" "$stamp"
         fi

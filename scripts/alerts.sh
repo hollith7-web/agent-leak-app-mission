@@ -2,7 +2,7 @@
 init_alerts() {
     declare -gA alert_count=() alert_active=()
     local name
-    for name in ALERT_RSS_KIB ALERT_CPU_PCT ALERT_SAMPLES; do
+    for name in ALERT_RSS_KIB ALERT_CPU_PCT ALERT_GROWTH_KIB_S ALERT_SAMPLES; do
         local value=${!name-}
         [[ -z $value || $value =~ ^[1-9][0-9]{0,8}$ ]] || {
             printf 'Invalid %s (expected a positive integer)\n' "$name" >&2
@@ -31,7 +31,7 @@ observe_metric() {
         state=RESOLVED
     fi
     local event
-    printf -v event '%s %s pid=%s metric=%s value=%s threshold=%s' "$stamp" "$state" "${process%%:*}" "$metric" "$value" "$threshold"
+    printf -v event '%s %s pid=%s metric=%s value=%s threshold=%s start_ticks=%s' "$stamp" "$state" "${process%%:*}" "$metric" "$value" "$threshold" "${process#*:}"
     printf '%s\n' "$event" >&2
     if [[ -n ${ALERT_WEBHOOK_URL:-} ]]; then
         curl --silent --fail --output /dev/null --max-time 2 -H 'Content-Type: application/json' \
