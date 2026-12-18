@@ -1,0 +1,29 @@
+prev_pid == 3528 || next_pid == 3528 || prev_pid == 3529 || next_pid == 3529 || prev_pid == 3530 || next_pid == 3530
+# tracer: nop
+#
+# entries-in-buffer/entries-written: 16/16   #P:2
+#
+#                                _-----=> irqs-off/BH-disabled
+#                               / _----=> need-resched
+#                              | / _---=> hardirq/softirq
+#                              || / _--=> preempt-depth
+#                              ||| / _-=> migrate-disable
+#                              |||| /     delay
+#           TASK-PID     CPU#  |||||  TIMESTAMP  FUNCTION
+#              | |         |   |||||     |         |
+          <idle>-0       [001] d..2.   597.192872: sched_switch: prev_comm=swapper/1 prev_pid=0 prev_prio=120 prev_state=R ==> next_comm=bash next_pid=3528 next_prio=89
+             yes-3528    [001] d..2.   597.285797: sched_switch: prev_comm=yes prev_pid=3528 prev_prio=89 prev_state=R ==> next_comm=bash next_pid=3529 next_prio=89
+             yes-3529    [001] d..2.   597.373045: sched_switch: prev_comm=yes prev_pid=3529 prev_prio=89 prev_state=R ==> next_comm=bash next_pid=3530 next_prio=89
+             yes-3530    [001] d..2.   597.464743: sched_switch: prev_comm=yes prev_pid=3530 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3528 next_prio=89
+             yes-3528    [001] d..2.   597.564751: sched_switch: prev_comm=yes prev_pid=3528 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3529 next_prio=89
+             yes-3529    [001] d..2.   597.665170: sched_switch: prev_comm=yes prev_pid=3529 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3530 next_prio=89
+             yes-3530    [001] d..2.   597.765072: sched_switch: prev_comm=yes prev_pid=3530 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3528 next_prio=89
+             yes-3528    [001] d..2.   597.865962: sched_switch: prev_comm=yes prev_pid=3528 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3529 next_prio=89
+             yes-3529    [001] d..2.   597.964667: sched_switch: prev_comm=yes prev_pid=3529 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3530 next_prio=89
+             yes-3530    [001] d..2.   598.064607: sched_switch: prev_comm=yes prev_pid=3530 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3528 next_prio=89
+             yes-3528    [001] d..2.   598.164201: sched_switch: prev_comm=yes prev_pid=3528 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3529 next_prio=89
+             yes-3529    [001] d..2.   598.264167: sched_switch: prev_comm=yes prev_pid=3529 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3530 next_prio=89
+             yes-3530    [001] d..2.   598.364717: sched_switch: prev_comm=yes prev_pid=3530 prev_prio=89 prev_state=R ==> next_comm=yes next_pid=3528 next_prio=89
+             yes-3528    [001] d..2.   598.452984: sched_switch: prev_comm=yes prev_pid=3528 prev_prio=89 prev_state=X ==> next_comm=yes next_pid=3529 next_prio=89
+             yes-3529    [001] d..2.   598.453732: sched_switch: prev_comm=yes prev_pid=3529 prev_prio=89 prev_state=Z ==> next_comm=yes next_pid=3530 next_prio=89
+             yes-3530    [001] d..2.   598.454515: sched_switch: prev_comm=yes prev_pid=3530 prev_prio=89 prev_state=Z ==> next_comm=kworker/1:1 next_pid=29 next_prio=120

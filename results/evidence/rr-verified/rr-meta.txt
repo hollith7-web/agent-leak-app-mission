@@ -1,0 +1,15 @@
+pid 3517's current affinity list: 0,1
+pid 3517's new affinity list: 0
+worker A PID=3528
+worker B PID=3529
+worker C PID=3530
+rr_timeslice_ms=100
+pid 3528's current scheduling policy: SCHED_RR
+pid 3528's current scheduling priority: 10
+pid 3528's current affinity list: 1
+pid 3529's current scheduling policy: SCHED_RR
+pid 3529's current scheduling priority: 10
+pid 3529's current affinity list: 1
+pid 3530's current scheduling policy: SCHED_RR
+pid 3530's current scheduling priority: 10
+pid 3530's current affinity list: 1
