@@ -1,6 +1,142 @@
 # 동료평가 문항별 답변과 증거 확인법
 
-## 동료평가 시작 전 · 데모 실행과 결과 확인
+## Linux에서 직접 실행하기 · 동료평가 실습
+
+**처음이라면 1~3단계만 따라 하면 된다.** 실제 과제 프로그램을 두 번 실행해 교착이 발생한 경우와 회피한 경우를 약 1분 동안 비교한다. 4단계는 평가자 앞에서 셸 명령으로 같은 실험을 직접 보여 주는 방법이다. 두 실험은 같은 포트를 쓰므로 앞선 실행을 마친 뒤 다음 실험을 시작한다.
+
+### 1. 저장소와 과제 실행 파일 준비
+
+아래 예시는 **Ubuntu 24.04의 일반 사용자 계정**과 Bash 기준이다. 저장소에는 관제 도구와 실측 기록이 있다. 프로그램은 과제 페이지에서 받은 `agent-app-leak.zip`을 사용한다. 먼저 Linux의 다운로드 폴더에 그 ZIP을 두고 터미널을 연다.
+
+```bash
+# 설치가 필요한 경우에만 실행
+sudo apt update
+sudo apt install -y git unzip python3 procps util-linux iproute2 file
+
+# 처음 한 번만 내려받는다. 이미 받았다면 해당 저장소 폴더로 이동한다.
+git clone https://github.com/hollith7-web/agent-leak-app-mission.git
+cd agent-leak-app-mission
+pwd
+ls scripts
+```
+
+다음 블록은 ZIP 안에서 현재 CPU에 맞는 실행 파일을 찾아 `APP`이라는 변수에 경로를 저장한다. 파일을 다른 곳에 받았다면 첫 줄만 수정한다. 이미 압축을 푼 경우에는 `APP="/실제/경로/agent-leak-app-x86"`처럼 직접 지정해도 된다.
+
+```bash
+ZIP="$HOME/Downloads/agent-app-leak.zip"
+BIN_DIR=$(mktemp -d)
+unzip -q "$ZIP" -d "$BIN_DIR"
+uname -m
+case "$(uname -m)" in
+  x86_64) arch=x86 ;;
+  aarch64|arm64) arch=arm64 ;;
+  *) arch=unsupported ;;
+esac
+APP=$(find "$BIN_DIR" -type f ! -path '*/__MACOSX/*' \
+  \( -name "agent-leak-app-$arch" -o -name "agent-app-leak-$arch" \) -print -quit)
+printf '실행 파일 = %s\n' "$APP"
+```
+
+**경로가 비어 있으면 여기서 멈춘다.** `find "$BIN_DIR" -type f`로 실제 이름을 확인하고 맞는 파일을 `APP`에 지정한다. 아래부터는 같은 터미널에서 진행한다. 터미널을 새로 열면 `APP`도 다시 지정해야 한다.
+
+### 2. 실행 전 확인
+
+```bash
+chmod +x "$APP"
+file "$APP"
+id -u
+python3 --version
+ss -ltn 'sport = :15034'
+```
+
+- `file`에 Linux ELF와 해당 CPU 아키텍처가 표시되는지 확인한다. 제출 실측은 x86_64 환경에서 진행했다.
+- `id -u`가 0이면 일반 사용자로 다시 접속한다. 실험은 `sudo` 없이 실행한다. Python은 3.10 이상을 사용한다.
+- `ss` 결과에 헤더만 보이면 포트가 비어 있다. LISTEN 행이 보이면 기존 실험이 끝났는지 확인한다. 앱은 모든 IPv4 인터페이스의 15034 포트에 바인딩하므로 준비가 끝나면 외부에서 접근할 수 없는 격리된 VM에서 실험한다.
+
+### 3. 실제 교착을 먼저 재현하고 결과 비교하기
+
+```bash
+python3 scripts/demo.py deadlock --live "$APP"
+```
+
+첫 줄에 **실시간 Linux 실험**이 표시되고 그 아래에 **실측 저장 위치**가 나온다. `--live "$APP"`를 생략하면 저장된 자료를 재생한다. 실시간 모드에서는 실행기가 테스트 키와 디렉터리, 환경변수를 준비하고 앱과 관제 스크립트를 함께 시작한다.
+
+|순서|화면에서 찾을 내용|동료에게 설명할 내용|
+|---|---|---|
+|처음 약 32초|deadlock-before, 동시 실행 true, 두 LOCK ACQUIRED와 두 WAITING for|각 워커가 락 하나를 가진 채 상대 락을 요청한다. 로그가 멈춰도 PID와 RSS 표본이 계속 나온다.|
+|다음 약 32초|deadlock-after, 동시 실행 false, All tasks completed.|같은 메모리·CPU 설정에서 동시 실행만 끄자 작업이 완료됐다.|
+|마지막|두 실행의 경과 시간과 `확인한 시연 조건 1/1`|두 경우 모두 관찰 기한까지 살아 있을 수 있다. 완료 메시지와 대기 관계가 판정 근거다.|
+
+다른 장애를 보고 싶으면 아래에서 원하는 **한 줄**을 선택한다. 마지막 줄은 약 4분 동안 다섯 항목을 순차 실행한다.
+
+```bash
+python3 scripts/demo.py oom --live "$APP"
+python3 scripts/demo.py cpu --live "$APP"
+python3 scripts/demo.py monitor --live "$APP"
+python3 scripts/demo.py schedule --live "$APP"
+python3 scripts/demo.py all --live "$APP"
+```
+
+전체 실행에서 `5/5`를 확인한 뒤 저장된 여섯 비교 실험을 별도로 검사할 수도 있다. 아래 경로는 화면에 출력된 **전체 실행의 실측 저장 위치**로 바꾼다. 단일 항목 실행 폴더에는 검증기가 요구하는 나머지 실험이 없다.
+
+```bash
+python3 scripts/verify-evidence.py "/실측/저장/위치/demo-xxxxxx"
+```
+
+마지막에 `Evidence verification passed.`가 나오면 검증기를 통과한 것이다. 실패하면 표시된 실험 폴더에서 `run.txt`의 설정과 종료 시각, `stdout.log`의 마지막 메시지, `monitor.stderr`의 수집 오류를 차례로 확인한다.
+
+### 4. 셸로 직접 실행하고 다른 터미널에서 관찰하기
+
+**터미널 A**에서 1~2단계의 `APP`이 설정된 상태로 아래를 실행한다. 인자는 차례로 실행 파일, 새 결과 폴더, 메모리 한도(MB), CPU 설정(%), 동시 실행 여부, 관찰 시간(초)이다. 두 조건 모두 32초 동안 관찰한다. 먼저 터미널 B까지 열어 두면 편하다.
+
+```bash
+mkdir -p mission-runs
+RUN=$(mktemp -d mission-runs/peer-XXXXXX)
+realpath "$RUN"
+export TZ=KST-9 PYTHONUNBUFFERED=1
+bash scripts/run-case.sh "$APP" "$RUN/deadlock-before" 512 40 true 32
+```
+
+실행 중 터미널 A가 조용한 이유는 앱 출력과 측정값을 파일에 저장하기 때문이다. [run-case.sh](../../scripts/run-case.sh)가 앱을 백그라운드로 시작한 뒤 `$!`로 런처 PID를 얻고 [monitor.sh](../../scripts/monitor.sh)를 자동 실행한다. 별도 관제 프로세스를 추가로 띄울 필요가 없다.
+
+**터미널 B**를 열고 A에서 `realpath`가 출력한 절대 경로를 아래 첫 줄에 넣는다. 앱이 시작된 지 약 15초가 지난 뒤 실행한다.
+
+```bash
+RUN="/터미널A에서/출력한/경로/peer-XXXXXX"
+DIR="$RUN/deadlock-before"
+leader=$(sed -n 's/^LAUNCHER_PID=\([0-9]*\).*/\1/p' "$DIR/run.txt")
+pid=$(ps --ppid "$leader" -o pid= | awk 'NR==1 {print $1}')
+printf '런처 PID=%s  앱 PID=%s\n' "$leader" "$pid"
+ps -L -p "$pid" -o pid,tid,stat,wchan:28,time,rss
+tail -n 4 "$DIR/stdout.log"
+tail -n 4 "$DIR/monitor.csv"
+```
+
+- `sed`는 실행 기록에서 런처 번호를 뽑는다. `ps --ppid`로 그 자식인 앱을 찾는다. 앱 PID가 비어 있으면 부트 중인지, 관찰이 끝났는지 A와 `run.txt`에서 확인한다.
+- `ps -L`의 TID는 스레드 번호, WCHAN은 커널 대기 위치, TIME은 누적 CPU 시간, RSS는 상주 메모리(KiB)다. 같은 프로세스의 스레드들이 공유하는 RSS를 더하지 않는다.
+- `tail` 두 줄은 각각 앱의 마지막 메시지와 직접 수집한 CSV 표본을 보여 준다. 5초 뒤 다시 실행해 **CSV 시각은 바뀌는데 앱의 마지막 메시지는 그대로인지** 확인한다. WCHAN이 권한 때문에 가려지는 환경에서는 락 로그와 거래 완료 여부를 함께 본다.
+
+```bash
+# 두 번째 프레임의 스레드별 구간 CPU를 확인한다.
+top -b -H -d 1 -n 2 -p "$pid"
+
+# CSV가 추가되는 모습을 지켜본다. Ctrl+C로 터미널 B의 tail만 끝낸다.
+tail -f "$DIR/monitor.csv"
+```
+
+**실제 확인 예시**　12월 18일 Linux VM에서는 런처가 124, 앱이 132였다. 앱의 TID 132·268·269가 모두 `futex_wait_queue`에 있었고, 경과 16.95초와 17.54초의 PID 132 표본은 모두 RSS 17,504 KiB, 구간 CPU 0.0%였다. 두 워커의 마지막 로그는 각각 B와 A를 기다리는 BLOCKED였다. 실습할 때는 본인 화면의 PID를 사용한다.
+
+**터미널 A**에서 첫 명령이 끝나 프롬프트가 돌아오면 아래를 실행한다. 같은 관찰 시간으로 비교하며 변경한 앱 설정은 true → false 한 가지다.
+
+```bash
+bash scripts/run-case.sh "$APP" "$RUN/deadlock-after" 512 40 false 32
+grep -EH 'LOCK ACQUIRED|WAITING for|All tasks completed' "$RUN"/deadlock-*/stdout.log
+grep -H 'OBSERVATION=' "$RUN"/deadlock-*/run.txt
+```
+
+결과에서 파일명 앞의 `deadlock-before`와 `deadlock-after`를 구별한다. Before에는 서로 반대편 자원을 기다리는 두 메시지가, After에는 완료 메시지가 보여야 한다. 마지막 두 줄이 모두 `alive_at_deadline`이어도 거래 결과가 다른 이유를 설명하면 된다. [부트 조건과 장애별 개별 명령](../reproduction.md) · [교착 실측 보고서](../reports/03-deadlock.md)
+
+## 저장된 실험을 재생하고 결과 읽기
 
 **Windows에서 전체 결과를 보려면** [저장소 ZIP](https://github.com/hollith7-web/agent-leak-app-mission/archive/refs/heads/main.zip)을 내려받아 압축을 풀고, `scripts/demo.cmd`를 더블클릭한다. Python 3.10 이상이 필요하다. `선택 >`에 **6**을 입력하고 Enter를 누르면 기존 실측 기록을 10배속으로 재생한다. 약 24초 뒤 **시연 요약**이 나오며, 다시 메뉴가 뜨면 위로 스크롤해 결과를 읽는다. 확인을 마친 뒤 **0**을 입력하면 종료된다.
 
@@ -33,19 +169,7 @@ python scripts/demo.py deadlock --speed 3
 
 첫 행에서는 앱이 임계치를 넘겨 종료됐다. 둘째 행에서는 관찰을 마친 실행기가 정리 신호를 보냈다. 따라서 46.10초는 확인한 최소 생존 시간이다. 마지막에 `확인한 시연 조건 5/5`가 나오면 다섯 시연의 판정 조건이 모두 충족된 것이다. 한 항목만 실행하면 `1/1`로 표시된다. `!`가 붙은 항목은 해당 실험의 설정과 마지막 로그를 대조한다.
 
-### Linux에서 과제 바이너리로 직접 재현하기
-
-[실행 환경과 부트 조건](../reproduction.md)을 갖춘 격리 Linux에서 일반 사용자로 실행한다. 아래 경로를 과제에서 받은 바이너리 위치로 바꾼다. 화면 상단에 `실시간 Linux 실험`이 표시되면 **3**으로 교착만 시연하거나 **6**으로 전체를 실행한다. 전체 실험에는 약 4분이 걸리며 PID와 시간은 매번 달라질 수 있다.
-
-```bash
-chmod +x /path/to/agent-leak-app-x86
-python3 scripts/demo.py --live /path/to/agent-leak-app-x86
-```
-
-실시간 모드는 시작할 때 `실측 저장 위치`를 출력한다. 해당 `mission-runs/demo-*/` 아래에서 예를 들어 `cpu-before/`와 `cpu-after/`를 열어 비교한다. `run.txt`에서 설정과 종료 시점을 찾고, `stdout.log`에서 마지막 앱 메시지를 읽는다. `monitor.csv`에는 PID별 사용량, `system.log`에는 ps·top 출력, `monitor/monitor.stderr`에는 4번의 경보가 남는다.
-
 ---
-
 
 평가표의 순서대로 항목 1은 제출물 확인 8문항, 항목 2는 도구 사용 3문항, 항목 3은 원리 4문항, 항목 4는 운영 판단과 회고 5문항을 담았다. 항목 5는 보너스 크레딧의 근거다. 인용한 최초 실행, 전체 재실행, 추가 추적 실행은 각각 별개다. PID와 타임스탬프는 해당 실행 안에서만 연결한다.
 
@@ -107,9 +231,28 @@ python3 scripts/demo.py --live /path/to/agent-leak-app-x86
 
 ## 항목 2 · 진단 도구와 판단 순서
 
+> **발표 요령**　먼저 답변 예시를 말하고, 연결된 파일의 강조된 줄을 열어 입력값 하나가 어떻게 결과가 되는지 보여 주세요. 행 번호 링크는 실험 당시 코드에 고정했습니다. ‘실행’이라고 안내한 명령은 저장소 루트에서 사용합니다. 소스 발췌는 앞에서 만든 변수와 함수가 필요하므로 해당 줄만 터미널에 붙여 넣지 마세요.
+
 ### 2-1. monitor.sh에서 메모리 증가 패턴을 추적하기 위해 사용한 명령어와 데이터 추출 방법을 구체적으로 답변할 수 있는가?
 
 **답변 예시**　monitor.sh는 런처 PID부터 /proc/PID/task/PID/children을 따라 자식들을 찾습니다. 각 PID의 /proc/PID/status에서 Bash read로 첫 필드가 VmRSS:인 행을 찾고 두 번째 필드를 KiB로 저장합니다. 샘플마다 /proc/uptime을 읽어 시작 대비 경과 시간을 붙이고 CSV 한 행을 씁니다. 런처와 워커의 RSS를 각각 기록해 공유 페이지의 중복 합산을 피합니다.
+
+**스크립트에서 숫자 하나가 만들어지는 과정**　[monitor.sh 59~65행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L59-L65)
+
+```bash
+rss=0
+while read -r name amount _; do
+    if [[ $name == VmRSS: ]]; then
+        rss=$amount
+        break
+    fi
+done < "/proc/$pid/status" 2>/dev/null || continue
+```
+
+1. 맨 아래 `done <`부터 읽습니다. `$pid`가 171이면 반복문에 들어가는 입력은 `/proc/171/status`입니다. 리눅스가 실행 중인 프로세스 정보를 보여 주는 파일이라 종료 후에는 다시 열 수 없습니다.
+2. 한 줄이 `VmRSS: 17768 kB`라면 `read -r`는 공백을 기준으로 `name`에 `VmRSS:`, `amount`에 `17768`, `_`에 단위를 넣습니다. `-r`은 역슬래시를 문자 그대로 읽습니다. 여기서 `_`는 더 쓰지 않을 값을 받는 변수입니다.
+3. `[[ ... ]]`는 이름이 일치하는지 검사합니다. 일치하면 `rss=$amount`로 숫자를 복사하고 `break`로 이 파일을 읽는 반복문만 끝냅니다. `2>/dev/null`은 오류 출력을 숨기고 `|| continue`는 읽기 실패 시 다음 대상으로 넘어갑니다.
+4. [monitor.sh 75~79행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L75-L79)의 `printf`가 한 행을 씁니다. 아래 `awk`는 **이미 저장된 행을 골라 보여 주는 단계**입니다. `-F,`는 쉼표로 열을 나누고 `NR==1 || $4==171`은 제목 행 또는 PID가 171인 행을 남깁니다. 셸에서 `$pid`는 변수이고 작은따옴표 속 awk의 `$4`는 네 번째 열입니다.
 
 **현장에서 보여 줄 명령**　저장소 루트에서 원본을 풀고 아래처럼 자식 PID 171만 골라냅니다. CSV 2열은 elapsed_s, 4열은 pid, 8열은 rss_kib입니다. rss_kib/1024는 MiB입니다.
 
@@ -123,6 +266,30 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 ### 2-2. 프로세스의 CPU 사용률을 확인하기 위해 선택한 도구와 적용한 옵션의 의미를 구분하여 서술할 수 있는가?
 
 **답변 예시**　짧은 피크는 monitor.sh의 구간 CPU로 보고, 어느 스레드가 CPU를 썼는지는 top으로 확인했습니다. ps는 PID·TID와 상태를 고정된 표로 남기는 데 사용했습니다.
+
+**숫자를 직접 계산해 보면**　[monitor.sh 66~72행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L66-L72)
+
+```bash
+ticks=$((stat_fields[11] + stat_fields[12]))
+key=$pid:${stat_fields[19]}
+cpu=NA
+if [[ -v previous_ticks[$key] ]] && ((now > previous_at[$key])); then
+    tenths=$((100000 * (ticks - previous_ticks[$key]) / (hz * (now - previous_at[$key]))))
+    cpu=$(printf '%d.%d' "$((tenths / 10))" "$((tenths % 10))")
+fi
+```
+
+- `stat_fields`는 [monitor.sh 54~57행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L54-L57)에서 PID와 괄호로 묶인 이름을 떼고 만든 배열입니다. 0번이 원본 3번 필드이므로 11·12번은 사용자 모드와 커널 모드에서 사용한 CPU 시간입니다. 두 값을 더한 `ticks`는 시작 이후 누적값입니다.
+- `key`는 PID와 시작 시각을 합칩니다. 같은 번호가 다른 프로세스에 다시 배정돼도 이전 실행의 값을 빼지 않도록 합니다. `-v`는 이전 표본 존재 여부, `&&` 뒤는 시간이 실제로 흘렀는지를 확인합니다.
+- 예를 들어 초당 100틱인 환경에서 0.5초 동안 10틱을 썼다면 CPU 시간은 0.1초, 사용률은 `0.1 ÷ 0.5 × 100 = 20.0%`입니다. [시간 변환 코드](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L10-L22)에서 경과 시간을 1/100초로 바꿉니다. 그래서 식의 100000은 시간 단위 보정 100 × 백분율 100 × 소수 한 자리 보존 10입니다. 정수 나눗셈이라 나머지는 버립니다.
+
+**화면에서 확인할 때**　[run-case.sh 71~71행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/run-case.sh#L71-L71)
+
+```bash
+top -b -H -w 120 -d 0.25 -n 2 -p "$pids" || true
+```
+
+`$pids`에는 런처와 자식 번호가 쉼표로 들어갑니다. `-w 120`은 출력 폭을 정합니다. 맨 끝 `|| true`는 관찰 중 대상이 종료돼도 다음 수집 단계로 넘어가게 합니다. 출력이 비어 있으면 측정 실패 가능성이 있으므로 CPU 0%로 기록하지 않습니다.
 
 |도구|옵션 또는 계산|읽는 방법|
 |---|---|---|
@@ -140,11 +307,60 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 4. **대기 원인 연결.** LOCK ACQUIRED로 보유자를, BLOCKED로 기다리는 자원을 표시합니다. 추가 재현에서는 py-spy dump와 각 TID의 커널 스택을 찍어 워커 두 개와 join 중인 메인의 위치를 확인했습니다.
 5. **대조 실험.** 같은 입력에서 동시 실행만 끄고 All tasks completed.가 나오는지 확인합니다. 이 단계까지 연결하면 단순 로그 버퍼링이라는 설명보다 교착이라는 설명이 관측 사실에 잘 맞습니다. [실험 보고서](../reports/03-deadlock.md) · [스택 원본](../../results/live-capture.md)
 
+**실습 4단계 터미널 B에서 실행**　[수집기가 남기는 프로세스와 스레드 목록](../../scripts/run-case.sh#L60-L71)
+
+```bash
+for sample in 1 2; do
+    date '+%T'
+    ps -L -p "$pid" -o pid,tid,stat,wchan:28,time,rss
+    wc -c < "$DIR/stdout.log"
+    tail -n 3 "$DIR/stdout.log"
+    if [ "$sample" = 1 ]; then sleep 5; fi
+done
+```
+
+`for`는 같은 검사를 두 번 합니다. `wc -c`는 파일의 바이트 수를 세고 `tail`은 마지막 세 줄을 읽습니다. 두 출력에서 **같은 TID의 TIME → 로그 크기 → 마지막 거래 내용** 순서로 손가락을 짚어 비교합니다.
+
+- PID가 사라지거나 `STAT`가 Z라면 종료 기록부터 확인합니다. TIME만 계속 늘면 반복 연산 가능성을 열어 두고 `top -H`에서 바쁜 스레드를 찾습니다.
+- TIME과 로그가 그대로이고 `futex_wait_queue`가 보이면 동기화 대기 후보입니다. 정상 대기도 같은 위치에 나타납니다. 이미 시작한 작업이 무엇을 기다리는지 다음 스택에서 확인합니다.
+
+**별도 재현에서 찍은 Python 스택**　[live-capture.md 29~41행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/results/live-capture.md?plain=1#L29-L41)
+
+```text
+Thread 0x7F5F163A8080 (active): "MainThread"
+    _wait_for_tstate_lock (threading.py:1116)
+    join (threading.py:1096)
+    trigger_deadlock (os_pbl.py:725)
+    run_scenario (os_pbl.py:762)
+    <module> (os_pbl.py:845)
+Thread 0x7F5F152736C0 (active): "Worker-Thread-1"
+    thread_1_logic (os_pbl.py:693)
+    run (threading.py:953)
+    _bootstrap_inner (threading.py:1016)
+    _bootstrap (threading.py:973)
+Thread 0x7F5F14A726C0 (active): "Worker-Thread-2"
+    thread_2_logic (os_pbl.py:712)
+```
+
+`join`은 다른 스레드의 종료를 기다리는 호출입니다. 메인이 멈춘 이유를 설명해 주지만 워커가 어느 락을 소유했는지는 이 프레임만으로 알기 어렵습니다. 3-4에서 같은 실행의 쓰기 기록과 연결합니다.
+
 ## 항목 3 · 장애가 발생하는 원리
 
 ### 3-1. 메모리 누수가 발생했을 때 애플리케이션의 메모리 보호 정책이 해당 프로세스를 강제 종료하는 이유를 설명할 수 있는가?
 
 **답변 예시**　작업이 끝나도 참조가 남아 있으면 다음 작업의 할당이 이전 할당 위에 쌓입니다. 노드의 여유 메모리가 줄면 페이지 회수나 스왑으로 다른 프로세스도 느려질 수 있습니다. 앱은 한도를 넘긴 자기 프로세스를 종료해 그 주소 공간을 OS가 회수하도록 하고 영향 범위를 제한합니다. 진행 중이던 작업은 실패할 수 있으므로 재시도와 중복 처리도 고려해야 합니다.
+
+**종료 근거를 직접 찾기**　[실측 시각과 종료 상태](../reports/01-oom.md#L21) · [verify-evidence.py 54~56행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/verify-evidence.py#L54-L56)
+
+```bash
+# 2-1에서 압축을 푼 뒤 저장소 루트에서 실행
+grep -nE 'Current Heap|Memory limit exceeded|Self-terminating' evidence/oom-before/stdout.log
+tail -n 4 evidence/oom-before/run.txt
+```
+
+`-n`은 원본 줄 번호를 붙이고 `-E`의 `|`는 세 표현 중 하나라도 일치하면 보여 줍니다. 위에서 아래로 힙 증가 → `50MB >= 50MB` → 종료 대상 171을 읽습니다. `>=`라서 한도와 같아져도 조건이 참입니다. 마지막 줄의 종료 상태 137은 셸에서 `128 + 9`로 해석할 수 있습니다.
+
+**왜 한도를 더 올리면 해결되지 않나요?**　한도가 4배가 됐는데도 26.46초에 다시 종료됐습니다. 한도를 올려 얻은 17.44초는 원인을 조사할 여유입니다. 누수 수정 여부는 같은 작업을 여러 번 끝낸 뒤에도 남아 있는 메모리가 계속 늘어나는지로 확인하겠습니다.
 
 **이번 실험에서 구별한 점**　50 MB와 200 MB 모두 힙이 한계와 같아진 시점에 앱의 MemoryGuard 메시지가 남았습니다. Bash wait 137은 SIGKILL과 일치하지만 발신자까지 알려 주지는 않습니다. 앱의 자체 종료 로그, 게스트 oom_kill 0, 관련 커널 OOM 메시지가 없었다는 관측을 함께 사용했습니다. [OOM 원인 분석](../reports/01-oom.md)
 
@@ -152,17 +368,54 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 
 **답변 예시**　여러 runnable 작업이 제한된 코어를 두고 경쟁하면 다른 요청이 실행될 때까지 기다리는 시간이 길어질 수 있습니다. 긴급 상황에서 문제 워커 하나를 격리하거나 종료하면 그 워커가 소비하던 실행 시간을 다른 작업에 돌려줄 수 있습니다. 대가는 처리 중 요청의 실패입니다. 운영에서는 작업 수 제한·유입 제한·정상 복제본 전환이 가능한지도 함께 판단하겠습니다.
 
+**종료 코드가 같은 두 경우를 구분하기**　아래 두 줄은 추가 실험의 커널 기록에서 발신자와 대상만 추린 것입니다. [live-capture.md 93~99행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/results/live-capture.md?plain=1#L93-L99) · [live-capture.md 127~130행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/results/live-capture.md?plain=1#L127-L130)
+
+```text
+100% 설정   agent-leak-app--1276  → sig=15 → pid=1276
+ 40% 설정   bash-1877             → sig=15 → pid=1904
+```
+
+왼쪽은 신호를 보낸 태스크, 오른쪽은 받은 PID입니다. 15는 SIGTERM입니다. 첫 줄은 위반 로그를 남긴 앱이 자신에게 보냈고, 두 번째 줄은 관찰 기한이 지나 실험 셸이 보냈습니다. 둘 다 143으로 끝날 수 있어서 평가 중에는 **누가 언제 보냈는지** 먼저 짚습니다.
+
+**CPU가 잠깐 높아도 종료할 건가요?**　짧은 계산이 끝나고 대기열이 줄면 관찰을 유지합니다. 과부하가 지속되고 다른 요청의 지연과 실패가 늘면 유입과 동시 실행부터 제한합니다. 그래도 회복하지 못하면 정상 복제본으로 요청을 옮긴 뒤 문제 워커를 종료합니다. 이 판단에 필요한 지연과 실패율은 운영에서 추가로 수집할 지표입니다.
+
 **실측 범위**　이번 앱의 Watchdog은 자체 부하 지표 위반 후 SIGTERM을 사용했습니다. 이 결과가 증명하는 것은 보호 동작입니다. 당시 OS 전체가 CPU 포화였다는 주장이나, 종료로 다른 서비스의 지연이 얼마나 줄었다는 수치는 이 실험에서 얻지 못했습니다. [앱 지표와 OS 지표 비교](../reports/02-cpu.md)
 
 ### 3-3. 교착 상태(Deadlock)가 발생하는 원리를 “상호 배제”와 “순환 대기” 개념으로 설명할 수 있는가?
 
 **답변 예시**　A와 B 각각을 동시에 한 워커만 사용할 수 있는 것이 상호 배제입니다. 워커 1은 A를 잡고 B를 요청하고, 워커 2는 B를 잡고 A를 요청합니다. 둘 다 기존 락을 쥔 채 기다리며 상대의 락을 강제로 빼앗을 수 없어서, 각자 다음 줄로 진행해야 가능한 해제가 영원히 미뤄집니다. 이것이 순환 대기입니다.
 
+**손으로 락 두 개를 그려 설명하기**　[03-deadlock.md 17~20행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/reports/03-deadlock.md?plain=1#L17-L20)을 설명용 의사 코드로 옮겼습니다. 양쪽 열을 같은 단계끼리 읽습니다.
+
+```text
+단계    워커 1                  워커 2
+ 1      acquire(A) 성공         acquire(B) 성공
+ 2      acquire(B) 대기         acquire(A) 대기
+ 3      release(A) 도달 불가    release(B) 도달 불가
+```
+
+첫 줄에서 각 자원의 소유자는 한 명입니다. 둘째 줄에서 보유한 락을 놓지 않고 상대 자원을 요청합니다. 외부에서 락을 강제로 회수하지 않고 대기 기한도 없다면 셋째 줄을 실행할 수 있는 워커가 없습니다. **상호 배제, 점유 대기, 비선점, 순환 대기**가 함께 성립합니다.
+
+**둘 다 A부터 얻으면요?**　워커 2가 첫 줄에서 A를 기다리면 아직 B는 비어 있습니다. 워커 1이 B까지 얻어 처리한 뒤 B와 A를 놓으면 워커 2도 진행합니다. 이 규칙을 함수에 적용한 예는 [operations.md 73~76행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/operations.md?plain=1#L73-L76)입니다.
+
 **예방 연결**　두 워커 모두 A를 먼저 얻도록 하면 한 워커가 A를 기다리는 동안에는 B를 쥐지 않습니다. 그 덕분에 먼저 A를 얻은 워커가 B를 얻어 일을 마치고 둘 다 해제할 수 있습니다. 잠금 구역 안에서 네트워크 응답이나 다른 스레드 종료까지 기다리는 경로도 함께 점검해야 합니다. [락 순서 코드 예시](../operations.md)
 
 ### 3-4. 로그에서 스레드 간 순환 의존 관계(A→B, B→A)를 어떻게 파악했는지 추적 과정을 설명할 수 있는가?
 
 **답변 예시**　먼저 자원마다 마지막 획득자를 적고, 이어지는 WAITING 메시지를 같은 워커에 붙였습니다.
+
+**최초 실행의 네 줄을 그대로 대조하기**　[03-deadlock.md 17~20행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/reports/03-deadlock.md?plain=1#L17-L20)
+
+```text
+18:13:42.740 Worker-Thread-1 LOCK ACQUIRED: [Shared_Memory_A]
+18:13:42.743 Worker-Thread-2 LOCK ACQUIRED: [Socket_Pool_B]
+18:13:44.762 Worker-Thread-1 WAITING for [Socket_Pool_B] ... BLOCKED
+18:13:44.764 Worker-Thread-2 WAITING for [Shared_Memory_A] ... BLOCKED
+```
+
+`LOCK ACQUIRED` 뒤의 대괄호는 **이미 가진 자원**, `WAITING for` 뒤는 **추가로 필요한 자원**입니다. 세 번째 줄의 B를 위로 따라가면 둘째 줄의 워커 2가 보입니다. 넷째 줄의 A를 위로 따라가면 첫째 줄의 워커 1이 보입니다. 그 사이 해제나 완료가 있었는지도 확인합니다.
+
+**스레드 번호는 어떻게 알았나요?**　[live-capture.md 11~19행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/results/live-capture.md?plain=1#L11-L19)에서 행 앞의 `agent-leak-app--325`와 메시지 안의 `Worker-Thread-1`을 한 쌍으로 읽습니다. `tail-350`은 로그를 읽어 다시 출력한 프로세스이므로 제외합니다. 후속 실행에서는 워커 2의 대기가 먼저 찍혔습니다. 출력 순서가 뒤바뀌어도 각 워커가 가진 자원과 요청한 자원의 쌍은 같습니다.
 
 |최초 실행 시각(KST)|관측|판독|
 |---|---|---|
@@ -179,6 +432,34 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 
 **답변 예시**　현재 구현은 같은 PID·시작 틱의 RSS가 설정값 이상으로 연속 N회 관측되면 한 번 경보를 냅니다. 첫 단계로 이 절대량 경보를 켜겠습니다. 다음 단계로 변화율과 남은 시간을 추가하겠습니다. 기존 경보는 작은 누수가 임계치에 접근하기까지 오래 걸리고, 정상적으로 큰 캐시에도 울릴 수 있기 때문입니다.
 
+**현재 경보가 울리는 순간**　[monitor.sh 80~82행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L80-L82)에서 RSS가 설정값 이상이면 `breached`에 1을 넘깁니다. 경보 상태를 바꾸는 부분은 [alerts.sh 21~32행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/alerts.sh#L21-L32)
+
+```bash
+if ((breached)); then
+    alert_count[$id]=$(( ${alert_count[$id]:-0} + 1 ))
+    ((alert_count[$id] >= ${ALERT_SAMPLES:-3})) || return 0
+    [[ ${alert_active[$id]:-0} == 0 ]] || return 0
+    alert_active[$id]=1
+    state=FIRING
+else
+    alert_count[$id]=0
+    [[ ${alert_active[$id]:-0} == 1 ]] || return 0
+    alert_active[$id]=0
+    state=RESOLVED
+fi
+```
+
+`(( ... ))`는 숫자 조건을 검사합니다. `${ALERT_SAMPLES:-3}`은 설정을 비워 두면 3을 씁니다. `|| return 0`은 왼쪽 조건이 거짓이면 이번 검사만 정상 종료합니다. 첫 번째 검사는 연속 횟수를 채울 때까지, 두 번째 검사는 이미 경보가 켜져 있는 동안 추가 발송을 막습니다.
+
+```text
+가정한 경계  10000 KiB, 연속 3회
+RSS          9900   10000   10100   10200   10300   9800
+연속 횟수       0       1       2       3       4      0
+이벤트          -       -       -  FIRING       -  RESOLVED
+```
+
+마지막 값에서 바로 해제됩니다. 경계 근처를 오갈 때 알림이 반복될 수 있어, 운영에서는 예를 들어 9,000 KiB 미만이 세 번 이어질 때 해제하도록 바꾸겠습니다. 이 예에서 9,800은 아직 해제 조건을 만족하지 않습니다.
+
 |단계|제안|판단 기준|
 |---|---|---|
 |기준선|동일한 배포 버전, 처리량, 워밍업 이후의 RSS와 앱 힙을 기록|트래픽 급증, 캐시 채우기, 작업 종료 후에도 남는 메모리를 구분|
@@ -192,11 +473,41 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 
 **답변 예시**　핵심 거래를 모든 복제본이 같은 코드로 처리하고 상태 검사가 PID 생존만 확인한다면, 저는 **교착**을 고르겠습니다. 프로세스가 살아 있어 재시작이 작동하지 않고, CPU도 낮아 자원 경보를 피할 수 있습니다. 그 사이 완료 건수는 멈추고 신규 요청은 계속 쌓일 수 있습니다. 이번 실험에서도 PID가 살아 있는 동안 거래 완료 여부가 true와 false를 갈랐습니다.
 
+**거래 정지를 감지하는 기준**　[verify-evidence.py 67~79행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/verify-evidence.py#L67-L79)의 실험 검증을 운영에 옮긴 의사 코드입니다. 아래 지표가 실제 앱에 추가됐다고 가정합니다.
+
+```python
+if pending > 0 and completed_delta == 0 and oldest_wait_s > deadline_s:
+    capture_thread_stacks()
+    check_other_replicas()
+```
+
+`pending`은 처리할 일이 남아 있는지, `completed_delta`는 관찰 구간에 몇 건이 끝났는지, `oldest_wait_s`는 가장 오래된 미완료 요청의 대기 시간입니다. 새벽에 요청이 0건이면 완료량도 0일 수 있어 첫 조건이 필요합니다. 기한을 넘겨도 외부 DB 지연일 수 있어 스택을 확인한 뒤 원인을 분류합니다.
+
+**한 대만 멈춰도 최고 등급인가요?**　[operations.md 5~11행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/operations.md?plain=1#L5-L11)의 기준에서 한 대를 제외해도 거래가 이어지면 SEV2로 분류합니다. 모든 복제본에서 핵심 거래가 멈추면 SEV1입니다. 복구 확인에는 실제로 완료된 거래와 줄어드는 대기 건수를 사용합니다.
+
 **근본 예방과 검증**　공유 자원을 함께 다루는 경로를 하나로 모아 A→B 순서를 강제하고, 예외 시에도 락이 풀리도록 범위 기반 잠금을 씁니다. 부하 시험에서는 두 워커를 동시에 출발시켜 둘 다 정해진 시간 안에 거래를 끝내는지 반복 확인합니다. 운영 감시는 마지막 성공 시각과 완료 건수를 봅니다. 단, 한 워커의 메모리 누수가 노드 전체로 확산되는 상황이라면 OOM 대응의 우선순위를 더 높이겠습니다. [심각도 및 완료 기준](../operations.md)
 
 ### 4-3. 만약 동일한 서버에서 OOM과 Deadlock이 동시에 발생한다면, 어떤 순서로 트러블슈팅을 진행하겠는가? 우선순위 판단의 근거를 설명할 수 있는가?
 
 **답변 예시**　먼저 장애 범위와 남은 대응 시간을 봅니다. 노드의 MemAvailable, 해당 cgroup의 memory.current·memory.max·memory.events, 다른 서비스의 오류율을 확인합니다. 동시에 교착 의심 인스턴스에서 마지막 거래 시각과 정상 복제본 유무를 확인합니다.
+
+**현장에서 먼저 볼 숫자**　[operations.md 13~30행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/operations.md?plain=1#L13-L30)의 첫 분기를 확인하는 읽기 전용 명령입니다. 실습 4단계의 앱 PID가 살아 있고 cgroup v2가 기본 위치에 마운트된 Linux에서 실행합니다.
+
+```bash
+cat "/proc/$pid/cgroup"
+cg=$(awk -F: '$1=="0" {print $3}' "/proc/$pid/cgroup")
+if [ -n "$cg" ]; then
+    for sample in 1 2; do
+        grep '^MemAvailable:' /proc/meminfo
+        grep -H . "/sys/fs/cgroup$cg"/memory.{current,max,events}
+        if [ "$sample" = 1 ]; then sleep 5; fi
+    done
+fi
+```
+
+`0::/경로`에서 `-F:`로 나눈 세 번째 값이 앱의 그룹 경로입니다. `grep -H`는 각 값 앞에 파일명을 붙입니다. `MemAvailable`은 노드에서 사용할 수 있는 메모리로 KiB 단위이고 `current`와 숫자로 표시된 `max`는 그룹 단위의 바이트 값입니다. `max`라는 문자열이면 해당 단계에는 고정 상한이 없습니다. 상위 그룹의 제한도 확인합니다. 파일이나 권한이 없으면 미측정으로 남깁니다.
+
+**판단 예시**　`oom_kill`이 7에서 7이면 구간 중 증가량은 0입니다. 7에서 9라면 두 건이 추가됐습니다. 후자에 노드 여유 급감과 다른 서비스 오류가 겹치면 즉시 유입을 줄입니다. 이 카운터만으로 종료된 PID를 지목할 수는 없습니다.
 
 1. 노드 여유가 빠르게 줄고 이웃 프로세스까지 영향을 받으면 **확산 차단이 먼저**입니다. 유입을 줄이거나 건강한 노드로 전환합니다. 안전한 여유가 있으면 종료 전에 짧은 스택과 최근 로그를 채집하고, 두 명이 있으면 격리와 채집을 나눕니다.
 2. 노드 메모리가 안정적이고 모든 핵심 거래가 교착됐다면 **거래 경로 복구가 먼저**입니다. 문제 인스턴스를 라우팅에서 제외하고 시간 제한 안에 스택을 보존합니다. 직렬 모드나 정상 복제본에서 실제 거래 한 건이 완료되는지 확인합니다.
@@ -212,9 +523,72 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 
 **답변의 경계**　이 표는 소스 수정 권한이 생겼을 때의 제안입니다. 제공 바이너리에 직접 적용한 조치는 환경변수 변경이며, 저장소에서 구현한 부분은 관제·진단·검증 도구입니다. [함수별 Python 코드 예시](../operations.md)
 
+**① 메모리 · 한 번에 들고 있는 데이터 줄이기**　[operations.md 49~52행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/operations.md?plain=1#L49-L52)
+
+```python
+def consume_file(path, consume_chunk):
+    with open(path, "rb") as stream:
+        while chunk := stream.read(64 * 1024):
+            consume_chunk(chunk)
+```
+
+`:=`는 읽은 데이터를 `chunk`에 저장하면서 반복 여부도 검사합니다. 한 번에 최대 64 KiB를 읽고 빈 바이트열이 나오면 끝납니다. `with`를 벗어날 때 예외가 발생한 경우에도 파일을 닫습니다. `consume_chunk`가 모든 조각을 리스트에 저장하면 메모리는 다시 늘어나므로 소비 함수가 작업 후 참조를 남기는지도 확인해야 합니다.
+
+**② CPU · 작업을 받는 단계에서 양을 제한하기**　[operations.md 58~67행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/operations.md?plain=1#L58-L67)
+
+```python
+def submit_job(executor, slots, fn, *args):
+    if not slots.acquire(blocking=False):
+        raise RuntimeError("queue full")
+    try:
+        job = executor.submit(fn, *args)
+    except BaseException:
+        slots.release()
+        raise
+    job.add_done_callback(lambda finished: slots.release())
+    return job
+```
+
+`slots`는 동시에 허용할 실행·대기 작업 수만큼 준비한 세마포어입니다. `blocking=False`는 빈자리가 없을 때 기다리지 않고 거절합니다. 제출에 실패하면 `except`가 자리를 돌려주고 예외를 다시 올립니다. 제출에 성공하면 완료·실패·취소가 확정될 때 콜백이 자리를 돌려줍니다. 제출 직후 `finally`에서 반환하면 아직 실행 중인 작업도 빈자리로 세게 됩니다. 단일 작업이 CPU를 독점하는 문제는 이 제한만으로 해결되지 않습니다.
+
+**③ 교착 · 모든 호출자가 같은 순서로 잠그기**　[operations.md 73~76행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/operations.md?plain=1#L73-L76)
+
+```python
+def apply_transaction(memory_lock, socket_pool_lock, update_state):
+    with memory_lock:              # 전체 호출 경로에서 A 먼저
+        with socket_pool_lock:     # B는 두 번째
+            update_state()         # 공유 상태만 갱신
+```
+
+안쪽 `with`를 나갈 때 B, 바깥쪽을 나갈 때 A가 풀립니다. 워커 하나가 함수 진입 전에 이미 B를 잡았다면 순서가 다시 뒤집히므로 호출부까지 검사합니다. 예외로 락이 풀려도 절반만 변경한 데이터가 자동 복구되지는 않습니다. 변경 전 검증이나 트랜잭션이 필요한 이유입니다.
+
 ### 4-5. 다시 이 미션을 처음부터 수행한다면, 트러블슈팅 과정에서 어떤 점을 다르게 접근하겠는가?
 
 **답변 예시**　처음에는 증상이 보인 뒤 스택과 신호 발신자를 추가로 수집했습니다. 덕분에 원인을 좁혔지만, 첫 실행의 TID를 소급해 확인할 수 없어 재실행이 필요했습니다. 다시 한다면 먼저 ‘어떤 관측이 나오면 내 가설이 틀리는가’를 적고 그 자료를 첫 실행부터 모으겠습니다.
+
+**다시 한다면 첫 실행부터 자동으로 남길 근거**　현재 검증기는 다음처럼 기록된 로그를 나중에 읽습니다. [verify-evidence.py 69~74행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/verify-evidence.py#L69-L74)
+
+```python
+for worker, owned, requested in (("1", "Shared_Memory_A", "Socket_Pool_B"),
+                                 ("2", "Socket_Pool_B", "Shared_Memory_A")):
+    prefix = f"[Worker-Thread-{worker}] "
+    held = before["log"].find(f"{prefix}LOCK ACQUIRED: [{owned}]")
+    waited = before["log"].find(f"{prefix}WAITING for [{requested}]")
+    require(0 <= held < waited, f"Deadlock: worker {worker} ownership and wait order")
+```
+
+`find`는 문자열이 시작하는 위치를 돌려주고 찾지 못하면 -1을 돌려줍니다. `0 <= held < waited`는 획득 기록이 존재하고 그 뒤에 대기가 나왔다는 뜻입니다. 두 워커 모두 통과해도 그 순간의 스택은 복원할 수 없습니다.
+
+**다음 실험의 수집 절차 제안**　[기존 스택 수집 도구](../../scripts/capture-stacks.sh)를 실행 중에 연결하는 의사 코드입니다.
+
+```text
+새 실행 시작 → 실행 ID와 PID, 설정, 시작 시각 저장
+서로 다른 두 워커의 BLOCKED 확인 → 해당 실행에서 한 번만 스택 요청
+수집 성공 또는 시간 초과 기록 → 종료 신호의 발신자와 정리 시각 저장
+실험 종료 → 로그 순서 검증 → 같은 실행의 TID와 스택 대응 검사
+```
+
+스택 수집이 실패해도 나머지 관찰은 계속하고 결과에 ‘스택 미확인’을 표시합니다. 이렇게 하면 현상 재현 여부와 근거를 충분히 수집했는지를 각각 평가할 수 있습니다.
 
 |첫 실험에서 생긴 빈틈|다음 실행에서 바꿀 절차|성공 기준|
 |---|---|---|
@@ -227,5 +601,14 @@ awk -F, 'NR==1 || $4==171 {print $2, $4, $8}' evidence/oom-before/monitor.csv
 ## 항목 5 · 보너스 문제 해결에 따른 크레딧 부여
 
 **평가자가 확인할 결과**　정상 설정에서 작업 등록 순서는 A→B→C였습니다. A가 213 ms 동안 실행되어 100% 완료된 뒤 53 ms 후 B가 시작됐고, B 완료 55 ms 후 C가 시작됐습니다. 각 작업이 끝나야 다음 작업의 진행 로그가 나타나므로 관측된 **앱 작업 처리 순서**는 FCFS와 가장 잘 맞습니다.
+
+**시간표를 직접 읽는 방법**　[04-scheduling.md 9~15행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/docs/reports/04-scheduling.md?plain=1#L9-L15)
+
+```text
+A 시작 43.866 → A 완료 44.079 → B 시작 44.132
+B 시작 44.132 → B 완료 44.346 → C 시작 44.401
+```
+
+같은 분 안에서 초만 표시했습니다. `44.079 − 43.866 = 0.213초`는 A의 시작부터 완료까지 걸린 시간입니다. `44.132 − 44.079 = 0.053초`는 A 완료부터 B 시작까지의 간격입니다. 이 간격만으로 CPU가 놀았다고 결론 내릴 수 없습니다. [run-case.sh 65~67행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/run-case.sh#L65-L67)의 `chrt -p`는 해당 PID의 커널 스케줄링 정책을 조회합니다. 앱 내부의 작업 순서는 위 시간표로 설명합니다.
 
 **꼬리질문 — Round-Robin이나 고정 우선순위는 어떻게 구분했나요?**　RR이라면 작업이 끝나기 전에 다음 작업으로 기회가 돌아오는 패턴을 기대합니다. 별도의 동일 우선순위 SCHED_RR 대조 실험에서는 같은 CPU에서 약 100 ms 간격의 A→B→C→A 전환이 실제로 보였습니다. 과제 앱에서 chrt가 보고한 커널 정책은 SCHED_OTHER였습니다. 고정 등록 순서만으로는 우선순위 순서가 우연히 같은 경우를 배제할 수 없습니다. 등록 순서를 바꾸고 우선순위를 고정한 실험이 있다면 두 설명을 더 잘 구별할 수 있습니다. 이 자료를 바탕으로 평가자가 보너스 크레딧을 판단합니다. [작업별 시작·완료 표와 대조 실험](../reports/04-scheduling.md)
