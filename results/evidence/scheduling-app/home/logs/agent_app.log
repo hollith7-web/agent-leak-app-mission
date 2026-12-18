@@ -1,0 +1,35 @@
+2026-12-08 18:14:41,834 [INFO] [SafetyGuard] Process priority lowered (nice=10).
+2026-12-08 18:14:41,840 [INFO] Agent listening at port 15034
+2026-12-08 18:14:43,854 [INFO] >>> Scenario Selected: [Healthy System Monitoring]
+2026-12-08 18:14:43,860 [INFO] [Scheduler] Task Scheduler Initialized.
+2026-12-08 18:14:43,863 [INFO] [Scheduler] Registered Tasks: ['Thread-A', 'Thread-B', 'Thread-C']
+2026-12-08 18:14:43,864 [INFO] [Scheduler] Starting task execution...
+2026-12-08 18:14:43,866 [INFO] [Thread-A] Task Started. Calculating... (20%)
+2026-12-08 18:14:43,918 [INFO] [Thread-A] Calculating... (40%)
+2026-12-08 18:14:43,972 [INFO] [Thread-A] Calculating... (60%)
+2026-12-08 18:14:44,025 [INFO] [Thread-A] Calculating... (80%)
+2026-12-08 18:14:44,079 [INFO] [Thread-A] Task Completed. (100%)
+2026-12-08 18:14:44,132 [INFO] [Thread-B] Task Started. Calculating... (20%)
+2026-12-08 18:14:44,186 [INFO] [Thread-B] Calculating... (40%)
+2026-12-08 18:14:44,241 [INFO] [Thread-B] Calculating... (60%)
+2026-12-08 18:14:44,293 [INFO] [Thread-B] Calculating... (80%)
+2026-12-08 18:14:44,346 [INFO] [Thread-B] Task Completed. (100%)
+2026-12-08 18:14:44,401 [INFO] [Thread-C] Task Started. Calculating... (20%)
+2026-12-08 18:14:44,454 [INFO] [Thread-C] Calculating... (40%)
+2026-12-08 18:14:44,507 [INFO] [Thread-C] Calculating... (60%)
+2026-12-08 18:14:44,560 [INFO] [Thread-C] Calculating... (80%)
+2026-12-08 18:14:44,613 [INFO] [Thread-C] Task Completed. (100%)
+2026-12-08 18:14:44,667 [INFO] [Scheduler] All tasks completed.
+2026-12-08 18:14:44,849 [INFO] [CpuWorker] Started. Maximum CPU Limit: 40%
+2026-12-08 18:14:44,850 [INFO] [MemoryWorker] Current Heap: 25MB
+2026-12-08 18:14:44,856 [INFO] [CpuWorker] Current Load: 5.00%
+2026-12-08 18:14:47,975 [INFO] [MemoryWorker] Current Heap: 50MB
+2026-12-08 18:14:47,981 [INFO] [CpuWorker] Current Load: 11.26%
+2026-12-08 18:14:51,218 [INFO] [CpuWorker] Current Load: 17.63%
+2026-12-08 18:14:51,229 [INFO] [MemoryWorker] Current Heap: 75MB
+2026-12-08 18:14:54,445 [INFO] [CpuWorker] Current Load: 26.53%
+2026-12-08 18:14:54,446 [INFO] [MemoryWorker] Current Heap: 100MB
+2026-12-08 18:14:57,574 [INFO] [MemoryWorker] Current Heap: 125MB
+2026-12-08 18:14:57,576 [INFO] [CpuWorker] Current Load: 29.42%
+2026-12-08 18:15:00,713 [INFO] [CpuWorker] Current Load: 30.66%
+2026-12-08 18:15:00,714 [INFO] [MemoryWorker] Current Heap: 150MB
