@@ -1,0 +1,387 @@
+
+=== 2026-12-08T18:25:23+09:00 elapsed=3s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743 62 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757 95 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                      61.1 00:00:01  1140 agent-leak-app-
+ 6780  6780   0  TS   0 R    -                            97.5 00:00:01 14096 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=0 mtime=2026-12-08 18:25:20.180000000 +0900
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+top - 18:25:23 up 16 min,  0 user,  load average: 0.60, 0.36, 0.20
+Threads:   2 total,   0 running,   2 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 17.6 us, 23.5 sy,  0.0 ni, 58.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1797.6 free,    235.3 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1729.7 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6780 nobody    30  10   22612  17572   9328 S  15.0   0.9   0:01.53 agent-leak-app-
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+
+top - 18:25:24 up 16 min,  0 user,  load average: 0.60, 0.36, 0.20
+Threads:   2 total,   0 running,   2 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.6 us,  1.6 sy,  0.0 ni, 96.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1797.6 free,    235.3 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1729.7 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10   22612  17572   9328 S   0.0   0.9   0:01.53 agent-leak-app-
+
+=== 2026-12-08T18:25:27+09:00 elapsed=7s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743 27 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757 29 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                      26.9 00:00:01  1140 agent-leak-app-
+ 6780  6780   0  TS  10 SN   do_select                    29.2 00:00:01 17572 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=1481 mtime=2026-12-08 18:25:25.804000000 +0900
+ >>> SYSTEM WARNING: POTENTIAL DEADLOCK IN CONCURRENT MODE.
+==================================================
+
+2026-12-08 18:25:25,806 [WARNING] [AgentWorker] Initializing concurrent transaction processors...
+2026-12-08 18:25:25,809 [WARNING] [System] CAUTION: Strict resource locking is enabled.
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:27 up 16 min,  0 user,  load average: 0.60, 0.36, 0.20
+Threads:   2 total,   0 running,   2 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10   22612  17572   9328 S   0.0   0.9   0:01.53 agent-leak-app-
+
+top - 18:25:28 up 16 min,  0 user,  load average: 0.60, 0.36, 0.20
+Threads:   2 total,   0 running,   2 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  3.2 us,  3.2 sy,  0.0 ni, 93.5 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10   22612  17572   9328 S   0.0   0.9   0:01.53 agent-leak-app-
+
+=== 2026-12-08T18:25:31+09:00 elapsed=11s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743 17 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757 17 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                      17.2 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue             16.5 00:00:01 17572 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  do_select                     1.6 00:00:00 17572 agent-leak-app-
+ 6780  6899   1  TS  10 SNl  do_select                     3.3 00:00:00 17572 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2230 mtime=2026-12-08 18:25:30.888000000 +0900
+2026-12-08 18:25:30,857 [INFO] [AgentWorker] Waiting for worker threads to complete transactions...
+2026-12-08 18:25:30,862 [INFO] [AgentWorker][Worker-Thread-1] LOCK ACQUIRED: [Shared_Memory_A]. (Holding...)
+2026-12-08 18:25:30,866 [INFO] [AgentWorker][Worker-Thread-2] LOCK ACQUIRED: [Socket_Pool_B]. (Holding...)
+2026-12-08 18:25:30,873 [INFO] [AgentWorker][Worker-Thread-1] Processing critical data in Memory A...
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:31 up 16 min,  0 user,  load average: 0.56, 0.36, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us, 11.1 sy,  0.0 ni, 83.3 id,  0.0 wa,  0.0 hi,  5.6 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17572   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17572   9328 S   0.0   0.9   0:00.01 agent-leak-app-
+ 6899 nobody    30  10  170076  17572   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+
+top - 18:25:32 up 16 min,  0 user,  load average: 0.56, 0.36, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni, 98.6 id,  0.0 wa,  0.0 hi,  1.4 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17572   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17572   9328 S   0.0   0.9   0:00.01 agent-leak-app-
+ 6899 nobody    30  10  170076  17572   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+
+=== 2026-12-08T18:25:35+09:00 elapsed=15s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743 12 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757 12 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                      12.7 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue             11.6 00:00:01 17600 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  futex_wait_queue              0.4 00:00:00 17600 agent-leak-app-
+ 6780  6899   0  TS  10 SNl  futex_wait_queue              0.6 00:00:00 17600 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2670 mtime=2026-12-08 18:25:32.900000000 +0900
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+2026-12-08 18:25:32,901 [INFO] [AgentWorker][Worker-Thread-1] Need resource [Socket_Pool_B] to finish job.
+2026-12-08 18:25:32,902 [INFO] [AgentWorker][Worker-Thread-2] Need resource [Shared_Memory_A] to write logs.
+2026-12-08 18:25:32,906 [INFO] [AgentWorker][Worker-Thread-1] WAITING for [Socket_Pool_B]... (Status: BLOCKED)
+2026-12-08 18:25:32,909 [INFO] [AgentWorker][Worker-Thread-2] WAITING for [Shared_Memory_A]... (Status: BLOCKED)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:35 up 16 min,  0 user,  load average: 0.51, 0.35, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  4.2 sy,  0.0 ni, 95.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+top - 18:25:36 up 16 min,  0 user,  load average: 0.51, 0.35, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  3.0 sy,  0.0 ni, 97.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+=== 2026-12-08T18:25:39+09:00 elapsed=19s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743 10 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757  9 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                      10.0 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue              8.9 00:00:01 17600 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  futex_wait_queue              0.2 00:00:00 17600 agent-leak-app-
+ 6780  6899   0  TS  10 SNl  futex_wait_queue              0.3 00:00:00 17600 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2670 mtime=2026-12-08 18:25:32.900000000 +0900
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+2026-12-08 18:25:32,901 [INFO] [AgentWorker][Worker-Thread-1] Need resource [Socket_Pool_B] to finish job.
+2026-12-08 18:25:32,902 [INFO] [AgentWorker][Worker-Thread-2] Need resource [Shared_Memory_A] to write logs.
+2026-12-08 18:25:32,906 [INFO] [AgentWorker][Worker-Thread-1] WAITING for [Socket_Pool_B]... (Status: BLOCKED)
+2026-12-08 18:25:32,909 [INFO] [AgentWorker][Worker-Thread-2] WAITING for [Shared_Memory_A]... (Status: BLOCKED)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:39 up 16 min,  0 user,  load average: 0.47, 0.34, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+top - 18:25:40 up 16 min,  0 user,  load average: 0.47, 0.34, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.5 us,  1.5 sy,  0.0 ni, 97.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+=== 2026-12-08T18:25:43+09:00 elapsed=23s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743  8 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757  7 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                       8.3 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue              7.2 00:00:01 17600 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  futex_wait_queue              0.1 00:00:00 17600 agent-leak-app-
+ 6780  6899   0  TS  10 SNl  futex_wait_queue              0.2 00:00:00 17600 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2670 mtime=2026-12-08 18:25:32.900000000 +0900
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+2026-12-08 18:25:32,901 [INFO] [AgentWorker][Worker-Thread-1] Need resource [Socket_Pool_B] to finish job.
+2026-12-08 18:25:32,902 [INFO] [AgentWorker][Worker-Thread-2] Need resource [Shared_Memory_A] to write logs.
+2026-12-08 18:25:32,906 [INFO] [AgentWorker][Worker-Thread-1] WAITING for [Socket_Pool_B]... (Status: BLOCKED)
+2026-12-08 18:25:32,909 [INFO] [AgentWorker][Worker-Thread-2] WAITING for [Shared_Memory_A]... (Status: BLOCKED)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:43 up 16 min,  0 user,  load average: 0.43, 0.34, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+top - 18:25:44 up 16 min,  0 user,  load average: 0.43, 0.34, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.5 us,  0.0 sy,  0.0 ni, 98.5 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.4 free,    237.5 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.5 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+=== 2026-12-08T18:25:47+09:00 elapsed=27s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743  7 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757  6 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                       7.1 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue              6.0 00:00:01 17600 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  futex_wait_queue              0.1 00:00:00 17600 agent-leak-app-
+ 6780  6899   0  TS  10 SNl  futex_wait_queue              0.1 00:00:00 17600 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2670 mtime=2026-12-08 18:25:32.900000000 +0900
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+2026-12-08 18:25:32,901 [INFO] [AgentWorker][Worker-Thread-1] Need resource [Socket_Pool_B] to finish job.
+2026-12-08 18:25:32,902 [INFO] [AgentWorker][Worker-Thread-2] Need resource [Shared_Memory_A] to write logs.
+2026-12-08 18:25:32,906 [INFO] [AgentWorker][Worker-Thread-1] WAITING for [Socket_Pool_B]... (Status: BLOCKED)
+2026-12-08 18:25:32,909 [INFO] [AgentWorker][Worker-Thread-2] WAITING for [Shared_Memory_A]... (Status: BLOCKED)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:48 up 16 min,  0 user,  load average: 0.43, 0.34, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.2 free,    237.8 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.2 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+top - 18:25:48 up 16 min,  0 user,  load average: 0.43, 0.34, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.6 us,  4.7 sy,  0.0 ni, 93.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.2 free,    237.8 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.2 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+=== 2026-12-08T18:25:51+09:00 elapsed=31s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743  6 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757  5 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                       6.2 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue              5.2 00:00:01 17600 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  futex_wait_queue              0.0 00:00:00 17600 agent-leak-app-
+ 6780  6899   0  TS  10 SNl  futex_wait_queue              0.1 00:00:00 17600 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2670 mtime=2026-12-08 18:25:32.900000000 +0900
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+2026-12-08 18:25:32,901 [INFO] [AgentWorker][Worker-Thread-1] Need resource [Socket_Pool_B] to finish job.
+2026-12-08 18:25:32,902 [INFO] [AgentWorker][Worker-Thread-2] Need resource [Shared_Memory_A] to write logs.
+2026-12-08 18:25:32,906 [INFO] [AgentWorker][Worker-Thread-1] WAITING for [Socket_Pool_B]... (Status: BLOCKED)
+2026-12-08 18:25:32,909 [INFO] [AgentWorker][Worker-Thread-2] WAITING for [Shared_Memory_A]... (Status: BLOCKED)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:51 up 16 min,  0 user,  load average: 0.40, 0.33, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.2 free,    237.8 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.2 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+top - 18:25:52 up 16 min,  0 user,  load average: 0.40, 0.33, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  3.1 sy,  0.0 ni, 95.4 id,  0.0 wa,  0.0 hi,  1.5 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.2 free,    237.8 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.2 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+=== 2026-12-08T18:25:52+09:00 elapsed=32s ===
+UID        PID  PPID  C STIME TTY          TIME CMD
+nobody    6757  6743  5 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+nobody    6780  6757  5 18:25 ?        00:00:01 /lab/agent-leak-app-x86
+  PID   TID PSR CLS  NI STAT WCHAN                        %CPU     TIME   RSS COMMAND
+ 6757  6757   1  TS   0 Ss   do_wait                       5.9 00:00:01  1140 agent-leak-app-
+ 6780  6780   1  TS  10 SNl  futex_wait_queue              5.0 00:00:01 17600 agent-leak-app-
+ 6780  6898   1  TS  10 SNl  futex_wait_queue              0.0 00:00:00 17600 agent-leak-app-
+ 6780  6899   0  TS  10 SNl  futex_wait_queue              0.1 00:00:00 17600 agent-leak-app-
+PID 6757 pid 6757's current scheduling policy: SCHED_OTHER
+PID 6757 pid 6757's current scheduling priority: 0
+PID 6780 pid 6780's current scheduling policy: SCHED_OTHER
+PID 6780 pid 6780's current scheduling priority: 0
+stdout bytes=2670 mtime=2026-12-08 18:25:32.900000000 +0900
+2026-12-08 18:25:30,884 [INFO] [AgentWorker][Worker-Thread-2] Establishing network connections in Pool B...
+2026-12-08 18:25:32,901 [INFO] [AgentWorker][Worker-Thread-1] Need resource [Socket_Pool_B] to finish job.
+2026-12-08 18:25:32,902 [INFO] [AgentWorker][Worker-Thread-2] Need resource [Shared_Memory_A] to write logs.
+2026-12-08 18:25:32,906 [INFO] [AgentWorker][Worker-Thread-1] WAITING for [Socket_Pool_B]... (Status: BLOCKED)
+2026-12-08 18:25:32,909 [INFO] [AgentWorker][Worker-Thread-2] WAITING for [Shared_Memory_A]... (Status: BLOCKED)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:3ABA 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 42414 1 000000004b7ea3f9 100 0 0 10 0                     
+top - 18:25:53 up 16 min,  0 user,  load average: 0.40, 0.33, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  4.8 sy,  0.0 ni, 95.2 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.2 free,    237.8 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.2 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
+
+top - 18:25:53 up 16 min,  0 user,  load average: 0.36, 0.33, 0.20
+Threads:   4 total,   0 running,   4 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   1965.0 total,   1795.2 free,    237.8 used,    118.3 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   1727.2 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 6757 nobody    20   0    2896   1140   1024 S   0.0   0.1   0:01.94 agent-leak-app-
+ 6780 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:01.54 agent-leak-app-
+ 6898 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.02 agent-leak-app-
+ 6899 nobody    30  10  170076  17600   9328 S   0.0   0.9   0:00.03 agent-leak-app-
