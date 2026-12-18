@@ -2,6 +2,14 @@
 
 Linux에서 같은 바이너리가 보인 세 가지 장애를 재현했다. 메모리 한도를 높이면 종료가 늦어졌고, CPU 설정을 낮추면 관찰 중 보호 종료를 피했다. 교착에서는 설정을 바꾸기 전후 모두 프로세스가 살아 있었다. 이때 복구를 확인한 증거는 **거래 완료 로그와 그 뒤의 작업 진행**이었다.
 
+**[동료평가 추가 문답과 실습](docs/review/peer-evaluation.md#peer-extra)** · 세 장애가 겹쳤을 때의 순서, 락 보유와 대기, RSS와 VSZ, 모니터링 실패 판별을 실제 출력으로 설명합니다.
+
+### 12월 18일 재검증
+
+- 앱 한도를 200 MB로 유지했다. [PID 129의 RSS](results/peer-checks/monitor.csv#L16-L20)가 40 MiB 이상으로 3회 연속 관측되어 [16시 30분 03초에 경보](results/peer-checks/monitor.stderr)가 울렸다. [앱 보호 종료](results/peer-checks/stdout.log)는 약 21초 뒤였다. 한 번의 측정 결과이며 보장된 대응 시간은 아니다.
+- [수집기 테스트](results/peer-checks/observer-test.log)에서 잘못된 입력, 자식 둘과 손자 하나의 구별, 관측 실패 전파, 별도 부하의 증가율 경보와 해제를 확인했다. [부팅 테스트](results/peer-checks/boot-test.log)도 실패 사유 9개와 정상 별칭 4개를 통과했다.
+- 기존 ZIP과 원본은 그대로 두었다. 새 CSV에는 시작 틱과 가상 메모리를 추가했다. 실시간 데모에 `--retry`를 붙이면 조건이 맞지 않은 주제만 한 번 더 실행하고 두 기록을 분리한다.
+
 **[처음 읽는 분을 위한 프로젝트 가이드](docs/beginners-guide.md)** · 앱 하나로 장애 세 가지를 실험하는 과정과 실제 측정표 읽는 법을 기초부터 설명합니다.
 
 [동료평가 20문항과 답변](docs/review/peer-evaluation.md) · [개념 및 추가 문답 18개](docs/review/peer-review.md) · [재현 절차](docs/reproduction.md) · [실측 원본 ZIP](results/evidence.zip)
