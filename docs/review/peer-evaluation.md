@@ -1,6 +1,31 @@
 # 동료평가 문항별 답변과 증거 확인법
 
+[리눅스 명령어 해설 모음](linux-commands.md) · [oom-before 50 40 false 55를 순서대로 읽는 법](linux-commands.md#cmd-run-case)
+
+> 코드 아래 **명령 해설**에서 원하는 항목을 누르면 해당 설명으로 이동한다. 브라우저의 뒤로 가기를 누르면 읽던 답변으로 돌아온다.
+
 ## 이 Windows PC에서 Linux 실험 다시 돌리기 · 동료평가용
+
+### 전체 실시간 메뉴 · 이 PC에 준비된 QEMU
+
+작업 폴더의 `LIVE-DEMO.cmd`를 더블클릭하거나 Windows PowerShell에서 아래 명령을 실행한다. 이 도우미와 VM 이미지는 해당 PC 전용이다. 다른 PC에서는 아래 Linux 실습으로 이동한다.
+
+```powershell
+Set-Location "$HOME\Documents\Codex\2026-12-08\new-chat-4"
+python -X utf8 .\work\live-demo.py
+```
+
+메뉴에서 1 메모리, 2 CPU, 3 교착, 4 경보(추가 구현), 5 스케줄링 추론(과제 보너스), 6 전체 중 하나를 고른다. 실험이 끝나면 같은 VM에서 다음 번호를 고른다. 0을 누르면 종료한다. 명령 끝에 `all`이나 `cpu`를 직접 붙이면 해당 실험만 마치고 종료한다. 세션의 출력은 `work/live-results/날짜-시각-menu/live.log`에 남는다.
+
+|화면 표시|설명할 내용|
+|---|---|
+|`[바꿀 값]`과 `[고정]`|앱의 세 설정 중 하나를 바꾸고 나머지를 유지한 이유를 설명한다.|
+|`[demo.py → Bash]`와 `[실험기]`|Python이 조건별로 run-case.sh를 호출한다. 런처 PID를 받아 monitor.sh를 시작하고 ps, top, chrt로 상태를 보완한다.|
+|`[앱 자체 로그]`|앱이 직접 출력한 메시지 중 이번 주제에 맞는 줄이다.|
+|`[리눅스 측정]`과 `[관제 도구]`|monitor.sh가 읽은 CPU와 RSS, 별도로 발생시킨 경보를 보여 준다.|
+|`[종료 주체]`와 `[판정]`|앱의 자체 종료 선언, 위반 뒤 종료 추정, 관찰 기한 뒤 실험기 정리를 구분한다. CPU 위반이 시간 안에 재현되지 않으면 해당 결과를 남기고 2번을 다시 실행한다.|
+
+### 교착만 빠르게 확인하는 기존 도우미
 
 **내 PC에서 발표할 때는 PowerShell을 열고 아래 두 줄을 한 번에 붙여 넣는다.** 이미 준비해 둔 QEMU와 실험 이미지를 사용한다. 별도로 WSL을 설치하거나 Ubuntu 창을 열 필요가 없다.
 
@@ -58,6 +83,8 @@ wait "$job"
 bash scripts/run-case.sh "$APP" "$RUN/deadlock-after" 512 40 false 32
 ```
 
+**명령 해설**　[run-case.sh 인자](linux-commands.md#cmd-run-case) · [bash](linux-commands.md#cmd-bash) · [setsid](linux-commands.md#cmd-setsid) · [변수와 인자](linux-commands.md#cmd-variables) · [kill과 wait](linux-commands.md#cmd-kill) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect)
+
 `&`는 첫 실험을 뒤에서 실행해 그동안 관찰 명령을 쓸 수 있게 한다. 실제 스크립트는 `job=$!`로 그 백그라운드 프로세스의 PID를 저장하고 `wait "$job"`으로 종료를 기다린다. 두 실험이 같은 포트를 동시에 사용하지 않게 하기 위해서다.
 
 ## Linux에서 직접 실행하기 · 동료평가 실습
@@ -80,6 +107,8 @@ pwd
 ls scripts
 ```
 
+**명령 해설**　[설치와 폴더 이동](linux-commands.md#cmd-prep)
+
 다음 블록은 ZIP 안에서 현재 CPU에 맞는 실행 파일을 찾아 `APP`이라는 변수에 경로를 저장한다. 파일을 다른 곳에 받았다면 첫 줄만 수정한다. 이미 압축을 푼 경우에는 `APP="/실제/경로/agent-leak-app-x86"`처럼 직접 지정해도 된다.
 
 ```bash
@@ -97,6 +126,8 @@ APP=$(find "$BIN_DIR" -type f ! -path '*/__MACOSX/*' \
 printf '실행 파일 = %s\n' "$APP"
 ```
 
+**명령 해설**　[압축 풀기와 파일 찾기](linux-commands.md#cmd-find) · [변수와 인자](linux-commands.md#cmd-variables) · [printf](linux-commands.md#cmd-printf)
+
 **경로가 비어 있으면 여기서 멈춘다.** `find "$BIN_DIR" -type f`로 실제 이름을 확인하고 맞는 파일을 `APP`에 지정한다. 아래부터는 같은 터미널에서 진행한다. 터미널을 새로 열면 `APP`도 다시 지정해야 한다.
 
 ### 2. 실행 전 확인
@@ -109,6 +140,8 @@ python3 --version
 ss -ltn 'sport = :15034'
 ```
 
+**명령 해설**　[실행 조건 확인](linux-commands.md#cmd-check) · [Python과 데모 옵션](linux-commands.md#cmd-python)
+
 - `file`에 Linux ELF와 해당 CPU 아키텍처가 표시되는지 확인한다. 제출 실측은 x86_64 환경에서 진행했다.
 - `id -u`가 0이면 일반 사용자로 다시 접속한다. 실험은 `sudo` 없이 실행한다. Python은 3.10 이상을 사용한다.
 - `ss` 결과에 헤더만 보이면 포트가 비어 있다. LISTEN 행이 보이면 기존 실험이 끝났는지 확인한다. 앱은 모든 IPv4 인터페이스의 15034 포트에 바인딩하므로 준비가 끝나면 외부에서 접근할 수 없는 격리된 VM에서 실험한다.
@@ -118,6 +151,8 @@ ss -ltn 'sport = :15034'
 ```bash
 python3 scripts/demo.py deadlock --live "$APP"
 ```
+
+**명령 해설**　[Python과 데모 옵션](linux-commands.md#cmd-python)
 
 첫 줄에 **실시간 Linux 실험**이 표시되고 그 아래에 **실측 저장 위치**가 나온다. `--live "$APP"`를 생략하면 저장된 자료를 재생한다. 실시간 모드에서는 실행기가 테스트 키와 디렉터리, 환경변수를 준비하고 앱과 관제 스크립트를 함께 시작한다.
 
@@ -137,15 +172,21 @@ python3 scripts/demo.py schedule --live "$APP"
 python3 scripts/demo.py all --live "$APP"
 ```
 
-전체 실행에서 `5/5`를 확인한 뒤 저장된 여섯 비교 실험을 별도로 검사할 수도 있다. 아래 경로는 화면에 출력된 **전체 실행의 실측 저장 위치**로 바꾼다. 단일 항목 실행 폴더에는 검증기가 요구하는 나머지 실험이 없다.
+**명령 해설**　[Python과 데모 옵션](linux-commands.md#cmd-python)
+
+전체 실행에서 `5/5`를 확인한 뒤 저장된 여섯 비교 실험을 별도로 검사할 수도 있다. 아래 경로는 화면에 출력된 **전체 실행의 실측 저장 위치**로 바꾼다. CPU 부하가 매번 다르게 증가해 46초 이내에 위반이 재현되지 않으면 그 실행의 결과와 재시도 결과를 구별한다. 단일 항목 실행 폴더에는 검증기가 요구하는 나머지 실험이 없다.
 
 ```bash
 python3 scripts/verify-evidence.py "/실측/저장/위치/demo-xxxxxx"
 ```
 
+**명령 해설**　[Python과 데모 옵션](linux-commands.md#cmd-python)
+
 마지막에 `Evidence verification passed.`가 나오면 검증기를 통과한 것이다. 실패하면 표시된 실험 폴더에서 `run.txt`의 설정과 종료 시각, `stdout.log`의 마지막 메시지, `monitor.stderr`의 수집 오류를 차례로 확인한다.
 
 ### 4. 셸로 직접 실행하고 다른 터미널에서 관찰하기
+
+**명령 한 줄 읽기**　[`oom-before 50 40 false 55`](linux-commands.md#cmd-run-case)는 **결과 폴더 → 메모리 한도 50 MB → CPU 설정 40% → 동시 실행 끄기 → 최대 55초 관찰** 순서다. 앱이 먼저 종료되면 측정도 끝난다. [실제 9.02초 종료 기록](../../results/evidence/oom-before/run.txt#L9-L18)을 확인할 수 있다.
 
 **터미널 A**에서 1~2단계의 `APP`이 설정된 상태로 아래를 실행한다. 인자는 차례로 실행 파일, 새 결과 폴더, 메모리 한도(MB), CPU 설정(%), 동시 실행 여부, 관찰 시간(초)이다. 두 조건 모두 32초 동안 관찰한다. 먼저 터미널 B까지 열어 두면 편하다.
 
@@ -156,6 +197,8 @@ realpath "$RUN"
 export TZ=KST-9 PYTHONUNBUFFERED=1
 bash scripts/run-case.sh "$APP" "$RUN/deadlock-before" 512 40 true 32
 ```
+
+**명령 해설**　[작업 폴더와 환경변수](linux-commands.md#cmd-dirs) · [run-case.sh 인자](linux-commands.md#cmd-run-case) · [bash](linux-commands.md#cmd-bash) · [setsid](linux-commands.md#cmd-setsid)
 
 실행 중 터미널 A가 조용한 이유는 앱 출력과 측정값을 파일에 저장하기 때문이다. [run-case.sh](../../scripts/run-case.sh)가 앱을 백그라운드로 시작한 뒤 `$!`로 런처 PID를 얻고 [monitor.sh](../../scripts/monitor.sh)를 자동 실행한다. 별도 관제 프로세스를 추가로 띄울 필요가 없다.
 
@@ -172,6 +215,8 @@ tail -n 4 "$DIR/stdout.log"
 tail -n 4 "$DIR/monitor.csv"
 ```
 
+**명령 해설**　[sed](linux-commands.md#cmd-sed) · [ps](linux-commands.md#cmd-ps) · [awk](linux-commands.md#cmd-awk) · [printf](linux-commands.md#cmd-printf) · [tail](linux-commands.md#cmd-tail) · [변수와 인자](linux-commands.md#cmd-variables)
+
 - `sed`는 실행 기록에서 런처 번호를 뽑는다. `ps --ppid`로 그 자식인 앱을 찾는다. 앱 PID가 비어 있으면 부트 중인지, 관찰이 끝났는지 A와 `run.txt`에서 확인한다.
 - `ps -L`의 TID는 스레드 번호, WCHAN은 커널 대기 위치, TIME은 누적 CPU 시간, RSS는 상주 메모리(KiB)다. 같은 프로세스의 스레드들이 공유하는 RSS를 더하지 않는다.
 - `tail` 두 줄은 각각 앱의 마지막 메시지와 직접 수집한 CSV 표본을 보여 준다. 5초 뒤 다시 실행해 **CSV 시각은 바뀌는데 앱의 마지막 메시지는 그대로인지** 확인한다. WCHAN이 권한 때문에 가려지는 환경에서는 락 로그와 거래 완료 여부를 함께 본다.
@@ -184,6 +229,8 @@ top -b -H -d 1 -n 2 -p "$pid"
 tail -f "$DIR/monitor.csv"
 ```
 
+**명령 해설**　[top](linux-commands.md#cmd-top) · [tail](linux-commands.md#cmd-tail)
+
 **실제 확인 예시**　12월 18일 Linux VM에서는 런처가 124, 앱이 132였다. 앱의 TID 132·268·269가 모두 `futex_wait_queue`에 있었고, 경과 16.95초와 17.54초의 PID 132 표본은 모두 RSS 17,504 KiB, 구간 CPU 0.0%였다. 두 워커의 마지막 로그는 각각 B와 A를 기다리는 BLOCKED였다. 실습할 때는 본인 화면의 PID를 사용한다.
 
 **터미널 A**에서 첫 명령이 끝나 프롬프트가 돌아오면 아래를 실행한다. 같은 관찰 시간으로 비교하며 변경한 앱 설정은 true → false 한 가지다.
@@ -193,6 +240,8 @@ bash scripts/run-case.sh "$APP" "$RUN/deadlock-after" 512 40 false 32
 grep -EH 'LOCK ACQUIRED|WAITING for|All tasks completed' "$RUN"/deadlock-*/stdout.log
 grep -H 'OBSERVATION=' "$RUN"/deadlock-*/run.txt
 ```
+
+**명령 해설**　[run-case.sh 인자](linux-commands.md#cmd-run-case) · [grep](linux-commands.md#cmd-grep)
 
 결과에서 파일명 앞의 `deadlock-before`와 `deadlock-after`를 구별한다. Before에는 서로 반대편 자원을 기다리는 두 메시지가, After에는 완료 메시지가 보여야 한다. 마지막 두 줄이 모두 `alive_at_deadline`이어도 거래 결과가 다른 이유를 설명하면 된다. [부트 조건과 장애별 개별 명령](../reproduction.md) · [교착 실측 보고서](../reports/03-deadlock.md)
 
@@ -211,6 +260,8 @@ python scripts/demo.py all --speed 0
 # 교착 전후만 3배속으로 재생
 python scripts/demo.py deadlock --speed 3
 ```
+
+**명령 해설**　[Python과 데모 옵션](linux-commands.md#cmd-python)
 
 |메뉴|화면에서 찾을 증거|기본 재생 결과와 해석|
 |---|---|---|
@@ -237,6 +288,8 @@ python scripts/demo.py deadlock --speed 3
 
 ### 1-1. [OOM] 메모리 사용량이 선형적으로 증가하다가 프로세스가 강제 종료되는 패턴이 로그에 기록되어 있는가?
 
+**관련 명령**　[/proc](linux-commands.md#cmd-proc) · [while read](linux-commands.md#cmd-read)
+
 **답변 예시**　예. 200 MB 실험에서 MemoryWorker가 약 3초마다 25 MB씩 25, 50, 75, …, 200 MB를 기록했습니다. 따라서 앱 힙은 시간에 따라 대략 일정한 기울기로, 실제 로그에서는 계단 모양으로 증가했습니다. 200 MB에 닿자 MemoryGuard가 한계 도달과 자체 종료를 기록했습니다.
 
 **증거 읽기**　50 MB 실행에서도 자식 PID 171의 RSS가 4.15초의 17,768 KiB에서 5.81초의 43,636 KiB로 늘고 8.12초에도 같은 값이었습니다. 앱 힙은 앱이 센 할당량이고 RSS는 해당 시점에 RAM에 상주한 프로세스 페이지의 크기입니다. 관제 샘플 사이에 마지막 할당과 종료가 일어날 수 있으므로 RSS 그래프가 정확히 50 MB를 찍을 필요는 없습니다. 첫 OOM 로그의 09:11:17 UTC는 18:11:17 KST입니다. [OOM 보고서](../reports/01-oom.md) · [RSS 그래프와 원본 줄 번호](../../results/repeat-results.md)
@@ -249,6 +302,8 @@ python scripts/demo.py deadlock --speed 3
 
 ### 1-3. [CPU] CPU 사용률이 임계치를 초과하여 프로세스가 종료되는 패턴이 로그에 기록되어 있는가?
 
+**관련 명령**　[top](linux-commands.md#cmd-top) · [ps](linux-commands.md#cmd-ps)
+
 **답변 예시**　앱이 사용하는 부하 지표에서 확인했습니다. 18:12:21.389에 5.00%였던 Current Load가 18:12:46.357에 56.36%가 됐고, 110 ms 뒤 CpuWorker가 같은 값으로 임계치 위반을 기록했습니다. 실행 결과는 wait 143이었습니다. PTY 재실행에서는 Watchdog의 SIGTERM 메시지도 보였습니다.
 
 **검증 포인트**　100이라는 설정값과 실제 위반 로그의 56.36은 서로 다른 값입니다. 설정값을 곧바로 종료 임계치로 읽으면 이 결과를 설명할 수 없습니다. 같은 최초 실행에서 PID 745의 세 구간 CPU는 0.0%, 9.0%, 0.0%였습니다. 별도의 커널 추적 실행에서는 PID 1276이 자신에게 SIGTERM을 보냈습니다. [CPU 로그와 시각](../reports/02-cpu.md) · [신호 생성 이벤트](../../results/live-capture.md)
@@ -260,6 +315,8 @@ python scripts/demo.py deadlock --speed 3
 **왜 After에도 143이 있는가?**　실행기가 관찰을 마치면 살아 있는 프로세스에 SIGTERM을 보냅니다. Before의 run.txt에는 exited_during_window, After에는 alive_at_deadline과 LAB_CLEANUP이 남습니다. 따라서 After의 생존 기간은 관측 하한입니다. 추가 HTTP 탐침은 두 설정 모두 1초 내 성공이 0/5여서 요청 지연 개선까지 주장할 수 없습니다. [CPU 보고서](../reports/02-cpu.md)
 
 ### 1-5. [Deadlock] 프로세스가 살아있으나(PID 존재) CPU/메모리 변화 없이 로그가 멈춘 상태를 식별했는가?
+
+**관련 명령**　[ps](linux-commands.md#cmd-ps) · [top](linux-commands.md#cmd-top)
 
 **답변 예시**　31초의 ps에서 런처 PID 1963과 앱 PID 1973이 모두 보였습니다. 15초와 31초에 앱 RSS는 17,972 KiB, 표준출력은 2,661바이트로 같았습니다. top의 구간 CPU는 0.0%였고 세 TID가 futex에서 대기했습니다. 그때 마지막 두 업무 로그는 각각 상대 락을 기다린다는 메시지였습니다.
 
@@ -301,17 +358,21 @@ python scripts/demo.py deadlock --speed 3
 
 #### ① 실제로 어떤 명령을 실행했나요?
 
-[run-case.sh 42~55행](../../scripts/run-case.sh#L42-L55)에서 앱을 백그라운드로 실행한 직후 `leader=$!`로 런처 PID를 받아 아래 명령을 실행합니다.
+[run-case.sh 49~68행](../../scripts/run-case.sh#L49-L68)에서 앱을 백그라운드로 실행한 직후 `leader=$!`로 런처 PID를 받아 아래 명령을 실행합니다.
 
 ```bash
 bash "$script_dir/monitor.sh" "$leader" "${MONITOR_INTERVAL:-0.5}" > "$result/monitor.csv" 2>"$result/monitor.stderr" &
 ```
+
+**명령 해설**　[bash](linux-commands.md#cmd-bash) · [setsid](linux-commands.md#cmd-setsid) · [변수와 인자](linux-commands.md#cmd-variables) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect)
 
 원본 OOM After 실험에서 런처는 323, 실제 앱은 자식 331이었습니다. 경로와 기본값을 대입하면 아래처럼 읽습니다. **설명용 예시입니다.** PID는 실행마다 바뀌고 `run-case.sh`가 자동으로 수집하므로 이 줄을 다시 실행할 필요는 없습니다.
 
 ```bash
 bash scripts/monitor.sh 323 0.5 > monitor.csv 2> monitor.stderr &
 ```
+
+**명령 해설**　[bash](linux-commands.md#cmd-bash) · [setsid](linux-commands.md#cmd-setsid) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect) · [sleep](linux-commands.md#cmd-sleep)
 
 - `323`부터 [자식 목록을 따라가며](../../scripts/monitor.sh#L24-L31) 331도 찾습니다. 두 프로세스가 각각 한 행씩 찍히므로 분석할 때 앱 PID만 남깁니다.
 - `0.5`는 측정 후 쉬는 시간입니다. [반복문 끝의 sleep](../../scripts/monitor.sh#L89)이 끝나면 다시 측정합니다. 파일을 읽고 쓰는 시간도 들어가므로 실제 간격은 CSV의 경과 시간으로 확인합니다.
@@ -330,6 +391,8 @@ while read -r name amount _; do
     fi
 done < "/proc/$pid/status" 2>/dev/null || continue
 ```
+
+**명령 해설**　[while read](linux-commands.md#cmd-read) · [/proc](linux-commands.md#cmd-proc) · [셸 조건문](linux-commands.md#cmd-test) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect)
 
 예를 들어 `pid=331`이고 파일에 아래처럼 적혀 있다고 가정합니다.
 
@@ -357,6 +420,8 @@ timestamp,elapsed_s,guest_cpu_pct,pid,ppid,state,threads,rss_kib,mem_pct,process
 python3 -m zipfile -e results/evidence.zip .
 awk -F, 'NR==1 || $4==331 {print $2, $4, $8}' evidence/oom-after/monitor.csv
 ```
+
+**명령 해설**　[awk](linux-commands.md#cmd-awk) · [Python과 데모 옵션](linux-commands.md#cmd-python)
 
 |명령 조각|무엇을 하는가|
 |---|---|
@@ -395,6 +460,8 @@ elapsed_s pid rss_kib
 grep -nE 'Current Heap|Memory limit exceeded|Self-terminating' evidence/oom-after/stdout.log
 ```
 
+**명령 해설**　[grep](linux-commands.md#cmd-grep)
+
 앱은 `Current Heap`을 25 → 50 → 75 → … → 200 MB로 기록했습니다. 제가 작성한 `monitor.sh`가 리눅스에서 따로 읽은 값은 프로세스 전체의 RSS입니다. 두 값의 증가 추세를 대조했습니다. RSS에는 힙 외에 공유 라이브러리 등도 포함되므로 절대값이 달라도 됩니다. RSS 증가만으로 어떤 객체가 해제되지 않았는지까지 확정할 수는 없습니다. [OOM 보고서](../reports/01-oom.md) · [증가 그래프](../../results/repeat-results.md)
 
 ### 2-2. 프로세스의 CPU 사용률을 확인하기 위해 선택한 도구와 적용한 옵션의 의미를 구분하여 서술할 수 있는가?
@@ -413,6 +480,8 @@ if [[ -v previous_ticks[$key] ]] && ((now > previous_at[$key])); then
 fi
 ```
 
+**명령 해설**　[CPU 계산](linux-commands.md#cmd-cpu) · [셸 조건문](linux-commands.md#cmd-test) · [printf](linux-commands.md#cmd-printf)
+
 - `stat_fields`는 [monitor.sh 54~57행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L54-L57)에서 PID와 괄호로 묶인 이름을 떼고 만든 배열입니다. 0번이 원본 3번 필드이므로 11·12번은 사용자 모드와 커널 모드에서 사용한 CPU 시간입니다. 두 값을 더한 `ticks`는 시작 이후 누적값입니다.
 - `key`는 PID와 시작 시각을 합칩니다. 같은 번호가 다른 프로세스에 다시 배정돼도 이전 실행의 값을 빼지 않도록 합니다. `-v`는 이전 표본 존재 여부, `&&` 뒤는 시간이 실제로 흘렀는지를 확인합니다.
 - 예를 들어 초당 100틱인 환경에서 0.5초 동안 10틱을 썼다면 CPU 시간은 0.1초, 사용률은 `0.1 ÷ 0.5 × 100 = 20.0%`입니다. [시간 변환 코드](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L10-L22)에서 경과 시간을 1/100초로 바꿉니다. 그래서 식의 100000은 시간 단위 보정 100 × 백분율 100 × 소수 한 자리 보존 10입니다. 정수 나눗셈이라 나머지는 버립니다.
@@ -422,6 +491,8 @@ fi
 ```bash
 top -b -H -w 120 -d 0.25 -n 2 -p "$pids" || true
 ```
+
+**명령 해설**　[top](linux-commands.md#cmd-top) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect)
 
 `$pids`에는 런처와 자식 번호가 쉼표로 들어갑니다. `-w 120`은 출력 폭을 정합니다. 맨 끝 `|| true`는 관찰 중 대상이 종료돼도 다음 수집 단계로 넘어가게 합니다. 출력이 비어 있으면 측정 실패 가능성이 있으므로 CPU 0%로 기록하지 않습니다.
 
@@ -435,13 +506,15 @@ top -b -H -w 120 -d 0.25 -n 2 -p "$pids" || true
 
 ### 2-3. 프로세스가 “살아있지만 멈춰있는 상태”를 진단하기 위해 어떤 도구를 어떤 순서로 사용했는지, 본인의 판단 흐름을 논리적으로 제시할 수 있는가?
 
+**관련 명령**　[ps](linux-commands.md#cmd-ps) · [top](linux-commands.md#cmd-top) · [tail](linux-commands.md#cmd-tail)
+
 1. **생존 확인.** ps -ef에서 앱 자식 PID를 식별합니다. ps의 상태 열도 확인해 이미 종료된 좀비를 제외합니다.
 2. **업무 진척 확인.** 같은 PID가 살아 있는 두 시점에서 stdout의 바이트 수·마지막 거래 메시지·완료 건수를 비교합니다. 접속을 기다리는 유휴 프로세스와 이미 시작한 거래의 정지를 구분합니다.
 3. **스레드 상태 확인.** ps -L과 top -H에서 TID별 CPU, 누적 시간, WCHAN을 봅니다. CPU를 쓰면서 도는 경우와 futex에서 잠든 경우의 다음 조사가 달라집니다.
 4. **대기 원인 연결.** LOCK ACQUIRED로 보유자를, BLOCKED로 기다리는 자원을 표시합니다. 추가 재현에서는 py-spy dump와 각 TID의 커널 스택을 찍어 워커 두 개와 join 중인 메인의 위치를 확인했습니다.
 5. **대조 실험.** 같은 입력에서 동시 실행만 끄고 All tasks completed.가 나오는지 확인합니다. 이 단계까지 연결하면 단순 로그 버퍼링이라는 설명보다 교착이라는 설명이 관측 사실에 잘 맞습니다. [실험 보고서](../reports/03-deadlock.md) · [스택 원본](../../results/live-capture.md)
 
-**실습 4단계 터미널 B에서 실행**　[수집기가 남기는 프로세스와 스레드 목록](../../scripts/run-case.sh#L60-L71)
+**실습 4단계 터미널 B에서 실행**　[수집기가 남기는 프로세스와 스레드 목록](../../scripts/run-case.sh#L72-L90)
 
 ```bash
 for sample in 1 2; do
@@ -452,6 +525,8 @@ for sample in 1 2; do
     if [ "$sample" = 1 ]; then sleep 5; fi
 done
 ```
+
+**명령 해설**　[for와 date](linux-commands.md#cmd-loop) · [ps](linux-commands.md#cmd-ps) · [wc](linux-commands.md#cmd-wc) · [tail](linux-commands.md#cmd-tail) · [sleep](linux-commands.md#cmd-sleep)
 
 `for`는 같은 검사를 두 번 합니다. `wc -c`는 파일의 바이트 수를 세고 `tail`은 마지막 세 줄을 읽습니다. 두 출력에서 **같은 TID의 TIME → 로그 크기 → 마지막 거래 내용** 순서로 손가락을 짚어 비교합니다.
 
@@ -492,6 +567,8 @@ grep -nE 'Current Heap|Memory limit exceeded|Self-terminating' evidence/oom-befo
 tail -n 4 evidence/oom-before/run.txt
 ```
 
+**명령 해설**　[grep](linux-commands.md#cmd-grep) · [tail](linux-commands.md#cmd-tail)
+
 `-n`은 원본 줄 번호를 붙이고 `-E`의 `|`는 세 표현 중 하나라도 일치하면 보여 줍니다. 위에서 아래로 힙 증가 → `50MB >= 50MB` → 종료 대상 171을 읽습니다. `>=`라서 한도와 같아져도 조건이 참입니다. 마지막 줄의 종료 상태 137은 셸에서 `128 + 9`로 해석할 수 있습니다.
 
 **왜 한도를 더 올리면 해결되지 않나요?**　한도가 4배가 됐는데도 26.46초에 다시 종료됐습니다. 한도를 올려 얻은 17.44초는 원인을 조사할 여유입니다. 누수 수정 여부는 같은 작업을 여러 번 끝낸 뒤에도 남아 있는 메모리가 계속 늘어나는지로 확인하겠습니다.
@@ -499,6 +576,8 @@ tail -n 4 evidence/oom-before/run.txt
 **이번 실험에서 구별한 점**　50 MB와 200 MB 모두 힙이 한계와 같아진 시점에 앱의 MemoryGuard 메시지가 남았습니다. Bash wait 137은 SIGKILL과 일치하지만 발신자까지 알려 주지는 않습니다. 앱의 자체 종료 로그, 게스트 oom_kill 0, 관련 커널 OOM 메시지가 없었다는 관측을 함께 사용했습니다. [OOM 원인 분석](../reports/01-oom.md)
 
 ### 3-2. CPU 과점유 시 단일 프로세스를 종료하는 것이 시스템 보호에 왜 필요한지 근거를 제시할 수 있는가?
+
+**관련 명령**　[kill과 wait](linux-commands.md#cmd-kill)
 
 **답변 예시**　여러 runnable 작업이 제한된 코어를 두고 경쟁하면 다른 요청이 실행될 때까지 기다리는 시간이 길어질 수 있습니다. 긴급 상황에서 문제 워커 하나를 격리하거나 종료하면 그 워커가 소비하던 실행 시간을 다른 작업에 돌려줄 수 있습니다. 대가는 처리 중 요청의 실패입니다. 운영에서는 작업 수 제한·유입 제한·정상 복제본 전환이 가능한지도 함께 판단하겠습니다.
 
@@ -583,6 +662,8 @@ else
 fi
 ```
 
+**명령 해설**　[셸 조건문](linux-commands.md#cmd-test) · [변수와 인자](linux-commands.md#cmd-variables)
+
 `(( ... ))`는 숫자 조건을 검사합니다. `${ALERT_SAMPLES:-3}`은 설정을 비워 두면 3을 씁니다. `|| return 0`은 왼쪽 조건이 거짓이면 이번 검사만 정상 종료합니다. 첫 번째 검사는 연속 횟수를 채울 때까지, 두 번째 검사는 이미 경보가 켜져 있는 동안 추가 발송을 막습니다.
 
 ```text
@@ -638,6 +719,8 @@ if [ -n "$cg" ]; then
     done
 fi
 ```
+
+**명령 해설**　[cat과 cgroup](linux-commands.md#cmd-cgroup) · [awk](linux-commands.md#cmd-awk) · [grep](linux-commands.md#cmd-grep) · [for와 date](linux-commands.md#cmd-loop) · [셸 조건문](linux-commands.md#cmd-test)
 
 `0::/경로`에서 `-F:`로 나눈 세 번째 값이 앱의 그룹 경로입니다. `grep -H`는 각 값 앞에 파일명을 붙입니다. `MemAvailable`은 노드에서 사용할 수 있는 메모리로 KiB 단위이고 `current`와 숫자로 표시된 `max`는 그룹 단위의 바이트 값입니다. `max`라는 문자열이면 해당 단계에는 고정 상한이 없습니다. 상위 그룹의 제한도 확인합니다. 파일이나 권한이 없으면 미측정으로 남깁니다.
 
@@ -698,6 +781,8 @@ def apply_transaction(memory_lock, socket_pool_lock, update_state):
 
 ### 4-5. 다시 이 미션을 처음부터 수행한다면, 트러블슈팅 과정에서 어떤 점을 다르게 접근하겠는가?
 
+**관련 명령**　[kill과 wait](linux-commands.md#cmd-kill)
+
 **답변 예시**　처음에는 증상이 보인 뒤 스택과 신호 발신자를 추가로 수집했습니다. 덕분에 원인을 좁혔지만, 첫 실행의 TID를 소급해 확인할 수 없어 재실행이 필요했습니다. 다시 한다면 먼저 ‘어떤 관측이 나오면 내 가설이 틀리는가’를 적고 그 자료를 첫 실행부터 모으겠습니다.
 
 **다시 한다면 첫 실행부터 자동으로 남길 근거**　현재 검증기는 다음처럼 기록된 로그를 나중에 읽습니다. [verify-evidence.py 69~74행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/verify-evidence.py#L69-L74)
@@ -733,6 +818,10 @@ for worker, owned, requested in (("1", "Shared_Memory_A", "Socket_Pool_B"),
 첫 조사에서 유지할 점은 변수 하나만 바꾸기, 원본 보존, 동일 검증기로 재검사하기입니다. [실험 히스토리와 회고](../../README.md) · [원본 검증기](../../scripts/verify-evidence.py)
 
 ## 항목 5 · 보너스 문제 해결에 따른 크레딧 부여
+
+**관련 명령**　[chrt](linux-commands.md#cmd-chrt)
+
+**과제 범위**　메모리·CPU·교착 진단이 기본 과제다. 경보는 관측 도구에 추가 구현했다. 보너스는 기존 앱의 로그로 스케줄링 방식을 추론하고 장단점과 적용 사례를 설명하는 문제다.
 
 **평가자가 확인할 결과**　정상 설정에서 작업 등록 순서는 A→B→C였습니다. A가 213 ms 동안 실행되어 100% 완료된 뒤 53 ms 후 B가 시작됐고, B 완료 55 ms 후 C가 시작됐습니다. 각 작업이 끝나야 다음 작업의 진행 로그가 나타나므로 관측된 **앱 작업 처리 순서**는 FCFS와 가장 잘 맞습니다.
 
