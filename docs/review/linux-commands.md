@@ -95,7 +95,7 @@ cat "/proc/$pid/status"
 cat /proc/uptime
 ```
 
-status의 VmRSS는 RAM에 있는 양입니다. stat에는 누적 CPU 틱이 있고 task/PID/children에는 자식 번호가 있습니다. uptime 첫 값은 부팅 이후 초입니다. PID가 종료되면 해당 경로도 사라집니다.
+status의 VmRSS는 RAM에 있는 양입니다. stat에는 누적 CPU 틱이 있고 task/TID/children에는 자식 번호가 있습니다. uptime 첫 값은 부팅 이후 초입니다. PID가 종료되면 해당 경로도 사라집니다.
 
 <a id="cmd-awk"></a>
 ## awk

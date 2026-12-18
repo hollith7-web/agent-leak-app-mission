@@ -4,6 +4,8 @@
 
 > 코드 아래 **명령 해설**에서 원하는 항목을 누르면 해당 설명으로 이동한다. 브라우저의 뒤로 가기를 누르면 읽던 답변으로 돌아온다.
 
+[추가 실전 문답과 테스트 결과](#peer-extra) · HOLD, VSZ, 다중 PID, 사전 경보, 세 장애 동시 대응, cron 점검
+
 ## 이 Windows PC에서 Linux 실험 다시 돌리기 · 동료평가용
 
 ### 전체 실시간 메뉴 · 이 PC에 준비된 QEMU
@@ -15,7 +17,7 @@ Set-Location "$HOME\Documents\Codex\2026-12-08\new-chat-4"
 python -X utf8 .\work\live-demo.py
 ```
 
-메뉴에서 1 메모리, 2 CPU, 3 교착, 4 경보(추가 구현), 5 스케줄링 추론(과제 보너스), 6 전체 중 하나를 고른다. 실험이 끝나면 같은 VM에서 다음 번호를 고른다. 0을 누르면 종료한다. 명령 끝에 `all`이나 `cpu`를 직접 붙이면 해당 실험만 마치고 종료한다. 세션의 출력은 `work/live-results/날짜-시각-menu/live.log`에 남는다.
+메뉴에서 1 메모리, 2 CPU, 3 교착, 4 경보(추가 구현), 5 스케줄링 추론(과제 보너스), 6 전체 중 하나를 고른다. 실험이 끝나면 같은 VM에서 다음 번호를 고른다. 0을 누르면 종료한다. 명령 끝에 `all`이나 `cpu`를 직접 붙이면 해당 실험만 마치고 종료한다. 기본으로 조건 미충족 주제만 한 번 재시도한다. 첫 결과는 그대로 두고 새 결과는 `retry-주제/`에 분리한다. VM 종료 전 선택한 측정 파일 6종을 같은 세션 폴더의 `mission-runs/`로 복사한다. 세션의 출력은 `work/live-results/날짜-시각-menu/live.log`에 남는다.
 
 |화면 표시|설명할 내용|
 |---|---|
@@ -23,7 +25,7 @@ python -X utf8 .\work\live-demo.py
 |`[demo.py → Bash]`와 `[실험기]`|Python이 조건별로 run-case.sh를 호출한다. 런처 PID를 받아 monitor.sh를 시작하고 ps, top, chrt로 상태를 보완한다.|
 |`[앱 자체 로그]`|앱이 직접 출력한 메시지 중 이번 주제에 맞는 줄이다.|
 |`[리눅스 측정]`과 `[관제 도구]`|monitor.sh가 읽은 CPU와 RSS, 별도로 발생시킨 경보를 보여 준다.|
-|`[종료 주체]`와 `[판정]`|앱의 자체 종료 선언, 위반 뒤 종료 추정, 관찰 기한 뒤 실험기 정리를 구분한다. CPU 위반이 시간 안에 재현되지 않으면 해당 결과를 남기고 2번을 다시 실행한다.|
+|`[종료 주체]`와 `[판정]`|앱의 자체 종료 선언, 위반 뒤 종료 추정, 관찰 기한 뒤 실험기 정리를 구분한다. CPU 위반이 시간 안에 재현되지 않으면 첫 결과와 재시도 결과를 함께 보여 준다.|
 
 ### 교착만 빠르게 확인하는 기존 도우미
 
@@ -374,22 +376,23 @@ bash scripts/monitor.sh 323 0.5 > monitor.csv 2> monitor.stderr &
 
 **명령 해설**　[bash](linux-commands.md#cmd-bash) · [setsid](linux-commands.md#cmd-setsid) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect) · [sleep](linux-commands.md#cmd-sleep)
 
-- `323`부터 [자식 목록을 따라가며](../../scripts/monitor.sh#L24-L31) 331도 찾습니다. 두 프로세스가 각각 한 행씩 찍히므로 분석할 때 앱 PID만 남깁니다.
-- `0.5`는 측정 후 쉬는 시간입니다. [반복문 끝의 sleep](../../scripts/monitor.sh#L89)이 끝나면 다시 측정합니다. 파일을 읽고 쓰는 시간도 들어가므로 실제 간격은 CSV의 경과 시간으로 확인합니다.
+- `323`부터 [자식 목록을 따라가며](../../scripts/monitor.sh#L27-L35) 331도 찾습니다. 두 프로세스가 각각 한 행씩 찍히므로 분석할 때 앱 PID만 남깁니다.
+- `0.5`는 측정 후 쉬는 시간입니다. [반복문 끝의 sleep](../../scripts/monitor.sh#L103)이 끝나면 다시 측정합니다. 파일을 읽고 쓰는 시간도 들어가므로 실제 간격은 CSV의 경과 시간으로 확인합니다.
 - `>`는 측정값을 파일로 보내고 `2>`는 오류를 별도 파일에 저장합니다. `&`는 앱과 측정을 동시에 진행할 수 있도록 관제 스크립트를 백그라운드에서 실행합니다.
 
 #### ② 파일에서 메모리 숫자만 어떻게 골랐나요?
 
-[monitor.sh 59~65행 원본](../../scripts/monitor.sh#L59-L65)
+[monitor.sh 63~70행 원본](../../scripts/monitor.sh#L63-L70)
 
 ```bash
-rss=0
+rss=
 while read -r name amount _; do
     if [[ $name == VmRSS: ]]; then
         rss=$amount
         break
     fi
 done < "/proc/$pid/status" 2>/dev/null || continue
+[[ -n $rss ]] || continue
 ```
 
 **명령 해설**　[while read](linux-commands.md#cmd-read) · [/proc](linux-commands.md#cmd-proc) · [셸 조건문](linux-commands.md#cmd-test) · [리다이렉션과 파이프](linux-commands.md#cmd-redirect)
@@ -405,7 +408,7 @@ VmRSS:    43484 kB
 1. 맨 아래 `< "/proc/$pid/status"`가 `/proc/331/status`를 반복문의 입력으로 연결합니다. 프로세스가 실행 중일 때 읽을 수 있는 리눅스 상태 파일입니다.
 2. `while read -r name amount _`는 한 줄을 공백으로 나눠 세 변수에 넣습니다. `-r`은 역슬래시를 그대로 읽는 옵션입니다. `_`에 들어간 단위는 이후 계산에서 쓰지 않습니다.
 3. `[[ $name == VmRSS: ]]`는 첫 칸이 정확히 `VmRSS:`인지 검사합니다. 다른 줄은 건너뛰고 일치하면 `rss=$amount`로 숫자 43484를 저장합니다. `break`는 이번 파일 읽기만 끝냅니다. 다음 측정 때 파일을 다시 엽니다.
-4. [경과 시간 계산](../../scripts/monitor.sh#L33-L40)과 [printf 출력](../../scripts/monitor.sh#L75-L79)을 거쳐 아래와 같은 CSV 한 행이 됩니다. 리눅스의 이 항목은 `kB`로 표시되며 1,024바이트를 한 단위로 사용해 CSV 열 이름을 `rss_kib`로 정했습니다.
+4. [경과 시간 계산](../../scripts/monitor.sh#L37-L44)과 [printf 출력](../../scripts/monitor.sh#L91-L93)을 거쳐 아래와 같은 CSV 한 행이 됩니다. 리눅스의 이 항목은 `kB`로 표시되며 1,024바이트를 한 단위로 사용해 CSV 열 이름을 `rss_kib`로 정했습니다.
 
 ```csv
 timestamp,elapsed_s,guest_cpu_pct,pid,ppid,state,threads,rss_kib,mem_pct,process_cpu_pct,cpu_ticks
@@ -643,7 +646,7 @@ tail -n 4 evidence/oom-before/run.txt
 
 ### 4-1. 만약 이번 미션의 agent-leak-app이 실제 운영 서버에서 동작하고 있었다면, 메모리 누수를 장애 발생 전에 탐지하기 위해 현재의 monitor.sh를 어떻게 개선하겠는가?
 
-**답변 예시**　현재 구현은 같은 PID·시작 틱의 RSS가 설정값 이상으로 연속 N회 관측되면 한 번 경보를 냅니다. 첫 단계로 이 절대량 경보를 켜겠습니다. 다음 단계로 변화율과 남은 시간을 추가하겠습니다. 기존 경보는 작은 누수가 임계치에 접근하기까지 오래 걸리고, 정상적으로 큰 캐시에도 울릴 수 있기 때문입니다.
+**답변 예시**　현재 구현은 같은 PID·시작 틱의 RSS가 설정값 이상으로 연속 N회 관측되면 한 번 경보를 냅니다. 첫 단계로 이 절대량 경보를 켜겠습니다. 이제 구간별 RSS 증가율 경보도 켤 수 있습니다. 남은 시간 예측은 후속 개선입니다. 기존 경보는 작은 누수가 임계치에 접근하기까지 오래 걸리고, 정상적으로 큰 캐시에도 울릴 수 있기 때문입니다.
 
 **현재 경보가 울리는 순간**　[monitor.sh 80~82행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/monitor.sh#L80-L82)에서 RSS가 설정값 이상이면 `breached`에 1을 넘깁니다. 경보 상태를 바꾸는 부분은 [alerts.sh 21~32행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/alerts.sh#L21-L32)
 
@@ -682,7 +685,7 @@ RSS          9900   10000   10100   10200   10300   9800
 |여유 시간|같은 단위의 지표끼리 (한도−현재량)/양의 증가율을 계산|예를 들어 cgroup 사용량 400 MiB, 한도 512 MiB, 분당 8 MiB 증가라면 약 14분. 앱 힙 한도에 RSS를 대입하면 잘못된 예측이 됨|
 |전달·검증|대응 소요 시간보다 여유가 짧아지면 선제 경보. 회복에는 낮은 해제 임계값과 지속 시간을 적용|부하 테스트에서 선행 시간·오탐·누락을 측정하고 재시작은 별도 이벤트로 기록|
 
-표의 수치는 설계 설명용 가정입니다. 이번에 실제 검증한 기능은 연속 임계치, 중복 억제, 해제, 웹훅 전송입니다. [경보 구현](../../scripts/alerts.sh) · [기존 경보 실행 예](../operations.md)
+표의 수치는 설계 설명용 가정입니다. 이번에 실제 검증한 기능은 [RSS 증가율 경보](../../results/peer-checks/observer-test.log), 연속 임계치, 중복 억제, 해제, 웹훅 전송입니다. [경보 구현](../../scripts/alerts.sh) · [기존 경보 실행 예](../operations.md)
 
 ### 4-2. 이번 미션에서 겪은 3가지 장애(OOM, CPU Spike, Deadlock) 중 실제 서비스 환경에서 가장 치명적인 것은 무엇이라고 생각하는가? 그 이유와 함께, 해당 장애를 근본적으로 예방하는 방법을 제안할 수 있는가?
 
@@ -835,3 +838,116 @@ B 시작 44.132 → B 완료 44.346 → C 시작 44.401
 같은 분 안에서 초만 표시했습니다. `44.079 − 43.866 = 0.213초`는 A의 시작부터 완료까지 걸린 시간입니다. `44.132 − 44.079 = 0.053초`는 A 완료부터 B 시작까지의 간격입니다. 이 간격만으로 CPU가 놀았다고 결론 내릴 수 없습니다. [run-case.sh 65~67행](https://github.com/hollith7-web/agent-leak-app-mission/blob/c3f167c3a473c2123e61285a8dc477cb4e5425b3/scripts/run-case.sh#L65-L67)의 `chrt -p`는 해당 PID의 커널 스케줄링 정책을 조회합니다. 앱 내부의 작업 순서는 위 시간표로 설명합니다.
 
 **꼬리질문 — Round-Robin이나 고정 우선순위는 어떻게 구분했나요?**　RR이라면 작업이 끝나기 전에 다음 작업으로 기회가 돌아오는 패턴을 기대합니다. 별도의 동일 우선순위 SCHED_RR 대조 실험에서는 같은 CPU에서 약 100 ms 간격의 A→B→C→A 전환이 실제로 보였습니다. 과제 앱에서 chrt가 보고한 커널 정책은 SCHED_OTHER였습니다. 고정 등록 순서만으로는 우선순위 순서가 우연히 같은 경우를 배제할 수 없습니다. 등록 순서를 바꾸고 우선순위를 고정한 실험이 있다면 두 설명을 더 잘 구별할 수 있습니다. 이 자료를 바탕으로 평가자가 보너스 크레딧을 판단합니다. [작업별 시작·완료 표와 대조 실험](../reports/04-scheduling.md)
+
+<a id="peer-extra"></a>
+
+## 추가 동료평가 문답 · 실측과 운영 판단
+
+**시연 순서**　[어떤 명령이 실행됐나](../../results/peer-checks/commands.log#L1-L9) → [누가 얼마나 썼나](../../results/peer-checks/system.log#L3-L8) → [언제 경보가 울렸나](../../results/peer-checks/monitor.stderr) → [누가 종료했나](../../results/peer-checks/stdout.log). 아래 PID와 시각은 12월 18일 경보 실험 기준이다. 교착 질문에는 별도 실행의 로그를 사용한다.
+
+### 추가 1. 미리 리밋을 낮추면 누수를 예방하나요?
+
+**말로 답하기**　“앱이 종료되는 한도와 사람이 조사하기 시작할 경보선을 따로 두었습니다. 앱 한도를 낮추면 같은 속도로 증가할 때 더 일찍 종료됩니다. 이번에는 앱의 200 MB 설정을 유지하고, 외부에서 RSS가 40 MiB 이상인 표본이 세 번 연속 들어왔을 때 경보를 보냈습니다.”
+
+|시각 또는 경과 시간|직접 확인할 값|해석|
+|---|---|---|
+|3.42초|[PID 129, RSS 17,548 KiB](../../results/peer-checks/monitor.csv#L14)|아직 경보선 아래다.|
+|3.98 → 4.55 → 5.10초|[같은 PID의 43,416 KiB 세 번](../../results/peer-checks/monitor.csv#L16-L20)|중간에 있는 PID 119의 행은 별도 집계한다. 40 × 1,024 = 40,960 KiB 이상이다.|
+|16시 30분 03초|[FIRING, metric=rss_kib](../../results/peer-checks/monitor.stderr)|셸이 표준 오류에 남긴 알림이다. 시연 중 외부 전송은 꺼져 있다.|
+|16시 30분 24초|[Current Heap 200MB, Self-terminating process 129](../../results/peer-checks/stdout.log)|앱이 종료를 결정했다. [wait 137과 MONITOR_STATUS=0](../../results/peer-checks/run.txt#L17-L19)은 각각 앱과 관찰자의 결과다.|
+
+[Linux 실시간 데모](../../scripts/demo.py)에서 쓰는 두 기준을 직접 재현하려면 일반 사용자로 저장소 루트에서 실행한다. `APP`은 본인이 받은 실행 파일의 절대 경로다. 매번 새 결과 경로를 사용한다.
+
+```bash
+APP="$HOME/agent-leak-app-x86"
+ALERT_RSS_KIB=40960 ALERT_GROWTH_KIB_S=1024 ALERT_SAMPLES=3 \
+  bash scripts/run-case.sh "$APP" "mission-runs/alert-$(date +%s)" 200 40 false 48
+```
+
+[수집 코드](../../scripts/monitor.sh#L75-L101) · [경보 상태 변경](../../scripts/alerts.sh) · [스크립트 인자 읽기](linux-commands.md#cmd-run-case)
+
+- **절대량**은 현재 얼마나 큰지 본다. **증가율**은 같은 PID와 시작 틱에서 `(이번 RSS − 직전 RSS) / 실제 경과 초`를 구한다. 가령 0.5초 동안 768 KiB 늘면 1,536 KiB/s다. 첫 행에는 차이가 없으므로 세 구간 연속 판정에는 최소 네 표본이 필요하다.
+- 앱이 메모리를 한 번에 늘리고 몇 초 쉬면 증가율의 연속 조건이 깨진다. 실제 앱에서는 절대량 경보만 울렸다. [별도 메모리 할당 테스트](../../results/peer-checks/observer-test.log)에서는 기준 100 KiB/s를 두 구간 연속 넘겨 2,610 KiB/s에서 발화했고 0에서 해제됐다. 해제는 증가가 멈췄다는 뜻이다. 할당했던 메모리를 반환했는지는 RSS 수준을 다시 봐야 한다.
+- RSS가 커지는 원인에는 워밍업과 정상 캐시도 있다. 동일 부하를 여러 번 주고 쉬는 구간의 최저 RSS와 앱 힙이 회복되는지 비교한다. 소스 접근 시 같은 작업 전후에 Python 할당 추적 스냅샷을 비교해 계속 남는 객체의 할당 위치와 참조자를 조사한다. 네이티브 할당은 별도 분석한다. 앱 힙 한도에서 RSS를 빼면 두 지표의 범위가 달라 오차가 크다.
+
+### 추가 2. ps의 VSZ가 크면 물리 메모리를 그만큼 쓴 건가요?
+
+```bash
+ps -L -p 119,129 -o pid,ppid,tid,stat,wchan:28,rss,vsz,comm
+```
+
+[ps 옵션 해설](linux-commands.md#cmd-ps) · [실제 ps 출력](../../results/peer-checks/system.log#L3-L8) · [해당 시점 전후의 CSV](../../results/peer-checks/monitor.csv#L11-L14)
+
+실행 중인 새 PID로 바꿔 쓴다. `-p`는 대상 프로세스, `-L`은 스레드별 표시, `-o`는 열 선택이다. 원본에서는 부모를 확인하는 `ps -ef`와 스레드 표가 따로 있다.
+
+|관측 대상|RSS (KiB)|VSZ (KiB)|읽는 방법|
+|---|---:|---:|---|
+|119|1,212|2,896|부모 런처다. 이 행만 보면 실제 작업량을 놓친다.|
+|129|17,548|22,616|자식 앱이다. 가상 주소 공간 중 현재 RAM에 올라온 부분을 RSS로 본다.|
+
+VSZ에는 예약된 공간과 파일 매핑도 포함된다. 두 값의 차이를 전부 스왑이라고 해석할 수 없다. 스레드는 같은 주소 공간을 공유하므로 같은 PID의 RSS를 TID 개수만큼 더하지 않는다. 새 CSV의 `vsz_kib`는 [stat 23번 필드의 바이트 값을 1,024로 나눈 값](../../scripts/monitor.sh#L91-L93)이다. 과거 CSV에는 이 열이 없어서 데모에 미수집으로 표시한다.
+
+**자식이 여러 개라면?**　[수집기](../../scripts/monitor.sh#L27-L35)가 각 TID의 children을 따라 손자까지 탐색한다. 데모는 부모 → 자식과 PID·시작 틱별 최고 RSS, VSZ, 구간 CPU를 따로 표시한다. PID가 재사용돼도 이전 작업의 CPU 틱과 섞지 않는다. 기존 단일 작업자용 [증거 검증기](../../scripts/verify-evidence.py)는 여러 후보가 나오면 자동 선택을 중단한다. 매우 짧게 실행되어 두 표본 사이에 사라진 자식은 놓칠 수 있다.
+
+### 추가 3. Holding은 CPU를 점유하고 있다는 뜻인가요?
+
+“여기서 보유 중인 것은 잠금입니다. 스레드가 CPU에서 내려와 잠들어도 이미 얻은 락의 소유권은 유지할 수 있습니다.”
+
+[원본 네 줄](../../results/evidence/deadlock-before/stdout.log#L34-L42)을 시간 순서로 읽는다.
+
+|순서|스레드 1|스레드 2|
+|---|---|---|
+|18시 13분 42초|A 획득 후 보유|B 획득 후 보유|
+|18시 13분 44초|A를 쥔 채 B 요청|B를 쥔 채 A 요청|
+|진행 조건|2가 B를 풀어야 함|1이 A를 풀어야 함|
+
+`LOCK ACQUIRED`가 소유 근거이고 `WAITING ... BLOCKED`가 요청 근거다. 한 번에 한 스레드만 획득하는 **상호 배제**, 하나를 쥐고 다른 락을 요청하는 **점유와 대기**, 다른 스레드가 강제로 회수할 수 없는 **비선점**, 1 → 2 → 1의 **순환 대기**가 함께 성립한다. 대기 채널 하나만으로는 소유자를 알 수 없다. [다른 실행에서 로그 작성 TID와 스택을 연결한 과정](../../results/live-capture.md)도 함께 확인한다. 소스에서는 모든 경로에 A → B 순서를 적용하고 예외 시에도 역순으로 해제한다.
+
+
+### 추가 4. OOM, CPU Spike, Deadlock이 같은 서버에서 동시에 발생한다면?
+
+**30초 답변**　“우선 새 요청을 정상 인스턴스로 돌리고 장애가 같은 PID에서 발생했는지 확인합니다. 호스트 메모리 고갈이 임박했다면 짧은 상태 기록만 남기고 메모리 증가부터 멈춥니다. 동시에 CPU를 쓰는 작업의 유입과 재시도를 줄입니다. 교착은 재시작 전에 스레드별 대기 증거를 확보하고 해당 인스턴스를 교체합니다. 마지막에 실제 거래 완료와 자원 회복을 함께 확인합니다.”
+
+이 답변은 운영 가정이다. 저장소에서는 세 장애를 각각 분리해 실험했다. 이미 종료된 같은 PID의 현재 교착을 확인할 수는 없다. 이전 인스턴스의 종료 로그와 재시작한 인스턴스의 정지를 혼동하지 않도록 시각·PID·시작 틱을 맞춘다.
+
+|판단 순서|어디를 보나|다음 행동|
+|---|---|---|
+|1. 영향 범위|요청 성공률, 지연, 정상 복제본 여유, 거래 완료 건수|정상 인스턴스에 여유가 있으면 우회한다. 여유가 없으면 비필수 요청을 제한한다.|
+|2. 증거 보존|시각, PID/PPID/TID, ps, top, 최근 로그, 가능한 경우 짧은 스레드 덤프|재시작 전 대기 지점을 기록한다. 메모리가 급박하면 큰 힙 덤프 때문에 복구가 지연되지 않게 한다.|
+|3. 전파 차단|MemAvailable, 해당 cgroup의 memory.current와 memory.max, memory.events의 oom_kill 증분|한도가 임박하면 해당 작업의 유입을 막고 격리한다. 필요하면 대체 인스턴스를 확보한 뒤 문제 프로세스를 종료한다. 앱의 보호 종료 로그를 커널 OOM 근거로 쓰지 않는다.|
+|4. CPU와 교착 분리|TID별 CPU, 실행 대기열, 동일 락 대기 반복, 처리량|과도한 재시도는 제한한다. 순환 대기 중인 인스턴스는 교체하고 미완료 거래의 중복 처리 여부를 확인한다.|
+|5. 복구 검증|최저 RSS 추세, CPU, 처리량, 지연, 오류율, 추가 재시작|부하를 단계적으로 복원한다. 정지로 쌓인 큐가 메모리와 재시도를 늘렸는지 발생 순서로 검증한다.|
+
+**순서가 바뀌는 반례**　메모리가 제한된 테스트 작업 하나만 종료됐고 정상 복제본이 복구했는데 모든 결제가 교착으로 멈췄다면 결제 경로부터 복구한다. CPU가 재시도로 포화돼 관리자 명령까지 지연된다면 재시도 차단이 첫 조치다. [치명도 및 소스 개선 예시](../operations.md)를 참조한다.
+
+**OOM이 발생하면 메모리 반환 중 악성 코드가 삽입되나요?**　이번 로그에서 확인한 것은 힙 한도 도달과 보호 종료다. 메모리 부족만으로 코드 삽입이나 실행을 추론할 수 없다. 치명도는 서비스 중단 범위, 다른 프로세스로의 영향, 데이터 정합성, 복구 시간을 근거로 설명한다.
+
+### 추가 5. 자동화가 실패해도 실험 성공으로 표시되나요?
+
+[실행기](../../scripts/run-case.sh)에서 관찰자가 앱보다 먼저 사라지거나 수집 종료 코드가 비정상이거나 유효 표본이 없으면 `MONITOR_ERROR`를 남기고 코드 3으로 실패한다. 실행기가 시작조차 못 하는 쓰기 권한 문제는 터미널 오류도 확인한다. CPU 임계치 미도달처럼 데이터를 정상 수집했지만 조건이 안 맞는 경우에만 `--retry`가 해당 주제를 한 번 더 실행한다.
+
+```bash
+# 저장소 루트에서 실행. 첫 줄은 Windows에서도 가능하다.
+python3 scripts/test-review.py
+# 아래부터는 격리한 Linux 일반 사용자로 실행
+bash scripts/test-monitor.sh
+mkdir -p mission-runs
+bash scripts/test-boot.sh "$APP" "mission-runs/boot-$(date +%s)"
+python3 scripts/demo.py cpu --live "$APP" --retry
+```
+
+- [수집기 테스트](../../scripts/test-monitor.sh)와 [실제 출력](../../results/peer-checks/observer-test.log)에서 잘못된 간격과 없는 PID를 거부하고, 관찰자 실패가 상위로 전달되는지 확인한다. 일부 오류 메시지는 의도한 테스트 출력이다.
+- [부팅 조건 테스트](../../scripts/test-boot.sh)는 매번 새 하위 폴더를 만든다. 예를 들어 49 MB에서 코드 1로 끝나더라도 실제 사유가 포트 오류라면 [검증](../../scripts/verify-evidence.py)에 실패한다. 정상 별칭 네 건은 부팅 통과 메시지까지만 검사한다. [실제 결과](../../results/peer-checks/boot-test.log)
+- [회귀 테스트](../../scripts/test-review.py)는 같은 PID의 서로 다른 시작 틱, 잘못된 실패 이유, 수집 상태 및 가짜 판정을 이용한 재시도 분기를 검사한다. CPU를 실제로 포화시키는 테스트와 구별한다.
+
+### 추가 6. crontab은 왜 쓰고 언제 필요한가요?
+
+9초 만에 종료되는 앱은 실행과 동시에 관찰해야 한다. `run-case.sh`가 바로 붙이는 0.5초 간격의 관측을 유지하고, 오래 도는 운영 작업에서는 [check-monitor.py](../../scripts/check-monitor.py)로 관측 파일 갱신 여부를 별도 점검할 수 있다. cron은 과제 원문에서 필수로 명시되지 않았다.
+
+```bash
+python3 scripts/check-monitor.py results/peer-checks
+# 운영용 crontab 예시. current는 현재 run.txt와 monitor.csv가 든 폴더를 가리켜야 한다.
+*/5 * * * * /usr/bin/flock -n /srv/lab/check.lock /usr/bin/python3 /srv/lab/scripts/check-monitor.py /srv/lab/current --max-age 10 >> /srv/lab/health.log 2>&1
+```
+
+첫 줄은 완료된 자료이므로 `FINISHED`가 정상이다. 마지막 줄은 셸에 직접 붙이지 않는다. 경로, 쓰기 권한, flock 설치를 확인한 뒤 필요할 때만 사용자 crontab에 등록한다. 5분마다 중복 실행을 막고 검사 시점에 마지막 갱신이 10초보다 오래됐으면 `STALE`, 파일 누락·표본 없음·관측 실패는 `ERROR`로 기록한다. 두 경우 종료 코드는 1이다. `OK`는 수집이 최근까지 이어졌다는 뜻이며 실제 거래 성공 여부는 별도로 확인한다. 이 예시는 자동으로 서버 설정을 변경하거나 앱을 재시작하지 않는다.
