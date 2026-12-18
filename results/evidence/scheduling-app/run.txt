@@ -1,0 +1,19 @@
+2026-12-08T18:14:40+09:00
+Linux agent-lab 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64 x86_64 x86_64 GNU/Linux
+uid=65534(nobody) gid=65534(nogroup) groups=65534(nogroup)
+7e0a19cfa80ece6b547a5008273661f0d4d71e526e96b51e0d0f341dd1bb3e40  /lab/agent-leak-app-x86
+2
+MemTotal:        2012140 kB
+MemFree:         1827096 kB
+MemAvailable:    1761556 kB
+MEMORY_LIMIT=512 CPU_MAX_OCCUPY=40 MULTI_THREAD_ENABLE=false WINDOW_S=21
+AGENT_HOME=/lab/runtime/scheduling-app/home
+AGENT_PORT=15034
+AGENT_UPLOAD_DIR=/lab/runtime/scheduling-app/home/upload_files
+AGENT_KEY_PATH=/lab/runtime/scheduling-app/home/api_keys
+AGENT_LOG_DIR=/lab/runtime/scheduling-app/home/logs
+IPv4 listener before launch (hex port 3ABA)
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+LAUNCHER_PID=3101 START_UPTIME_S=317.69
+LAB_CLEANUP=SIGTERM_WITH_KILL_FALLBACK
+OBSERVATION=alive_at_deadline ELAPSED_S=21.54 WAIT_STATUS=143 END=2026-12-08T18:15:02+09:00
